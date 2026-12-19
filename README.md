@@ -2,7 +2,7 @@
 
 A minimal, generated VPX 10.72 structure for testing the GitHub contribution pipeline. The fixture contains no gameplay, artwork, ROM, or cabinet dependencies. It was created with VPXTool 0.40.6 using `new` and `extract`. A successful build verifies the pipeline only.
 
-[Local roadmap](ROADMAP.md) · [Contribution guide](CONTRIBUTING.md) · [Shared plan](https://github.com/ajbergh/vpx-mcp/blob/main/docs/GITHUB_PIPELINE.md) · [VPX MCP](https://github.com/ajbergh/vpx-mcp)
+[Local roadmap](ROADMAP.md) · [Contribution guide](CONTRIBUTING.md) · [Shared plan](https://github.com/ajbergh/vpx-mcp/blob/f0164a9054da50a1fd993ff2a5dd9dfb438d8f65/docs/GITHUB_PIPELINE.md) · [VPX MCP](https://github.com/ajbergh/vpx-mcp)
 
 ## First build on Windows
 
