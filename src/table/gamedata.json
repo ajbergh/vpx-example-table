@@ -64,7 +64,7 @@
   "override_physics": 0,
   "override_physics_flipper": null,
   "gravity": 1.762985,
-  "friction": 0.075,
+  "friction": 0.120,
   "elasticity": 0.25,
   "elastic_falloff": 0.0,
   "scatter": 0.0,
