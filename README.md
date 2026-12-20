@@ -1,24 +1,58 @@
 # VPX example table
 
-A minimal, generated VPX 10.72 structure for testing the GitHub contribution pipeline. The fixture contains no gameplay, artwork, ROM, or cabinet dependencies. It was created with VPXTool 0.40.6 using `new` and `extract`. A successful build verifies the pipeline only.
+Two generated blank VPXTool fixtures exercise the contribution pipeline without commercial content, ROMs, gameplay, artwork or cabinet data. The original [1072 source](src/table) remains the P4a baseline, including friction `0.075`. [1080](fixtures/generated-1080) is a separate structural fixture. Neither is a playable table.
 
-[Local roadmap](ROADMAP.md) · [Contribution guide](CONTRIBUTING.md) · [Shared plan](https://github.com/ajbergh/vpx-mcp/blob/f0164a9054da50a1fd993ff2a5dd9dfb438d8f65/docs/GITHUB_PIPELINE.md) · [VPX MCP](https://github.com/ajbergh/vpx-mcp)
+[Roadmap and evidence](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Distribution policy](DISTRIBUTION.md) · [Shared pipeline](https://github.com/ajbergh/vpx-mcp/blob/0a12ab0352c8eb27b233997a117214da40af8977/docs/COMMUNITY_PIPELINE.md)
 
-## First build on Windows
+## Windows setup and local validation
 
-Use Python 3.11+ and [VPXTool 0.40.6](https://github.com/francisdb/vpxtool/releases/tag/v0.40.6). Run from the checkout root. Adjust the absolute tool path for your machine.
+Install Git, Python 3.11+, Rust/Cargo 1.100.1, and the Microsoft C++ build tools. From a clean clone, run:
 
 ```powershell
-$tool = 'D:\VPinballX-10.9.0\vpxtool.exe'
-python scripts/pipeline.py validate
-python scripts/pipeline.py build --vpxtool $tool
-python scripts/pipeline.py check
+.\scripts\setup.ps1
+python scripts\pipeline.py validate
+python scripts\pipeline.py build
+python scripts\pipeline.py check
+python -m unittest discover -s tests -v
+python tests\reference_pipeline.py
 ```
 
-The build writes a new candidate and `build/provenance.json`. Move the previous build directory outside the checkout before rebuilding. The check compares local fingerprints. For review, always build from a clean checkout. No table script is executed.
+Setup uses the reviewed starter and P2 pins to build the trusted P1 engine and install verified VPXTool. Build and check use that same engine; they do not execute table scripts. Move an existing `build` directory outside the checkout before rebuilding. A Python-v1 or MCP-v1 receipt is not accepted as a canonical v2 receipt: preserve the old build and rebuild. Run `reference_pipeline.py` in disposable temporary directories to build both layouts independently, verify receipts, sanitize reports and exercise negative controls.
 
-## Reading a pull request
+The primary project targets VPX 10.9, Windows player build 7328. The 1080 fixture targets VPX 10.8, Windows player build 2051; its profile is explicitly supplied by the rehearsal, not inferred from the layout. Structural and static compatibility checks are **not** editor, player or gameplay tests.
 
-A metadata-only result means there is no source to build. A source build must assemble and verify the candidate. Review changes against the exact base, inspect unexplained differences and record manual tests separately. A successful structural check alone cannot establish gameplay or permission to distribute.
+## Reproduce the 1080 source
 
-Try a first contribution by changing only `table_blurb` in `src/table/info.json`. Rebuild from a clean checkout and compare it with the base. Keep the fixture independent of commercial tables.
+The original 1072 was generated with VPXTool 0.40.6 `new` followed by `extract`. The separate 1080 source follows the upstream generated-fixture rehearsal: copy those ten extracted files unchanged and replace only `version.txt` with the ASCII bytes `1080` (no newline). To recreate in a fresh checkout after saving any existing 1080 fixture elsewhere:
+
+```powershell
+if (Test-Path -LiteralPath 'fixtures\generated-1080\src\table') {
+  throw 'Destination already exists; preserve it before recreating the fixture.'
+}
+Copy-Item -Recurse src\table fixtures\generated-1080\src\table
+[System.IO.File]::WriteAllText(
+  (Join-Path $PWD 'fixtures\generated-1080\src\table\version.txt'),
+  '1080', [System.Text.UTF8Encoding]::new($false))
+python tests\reference_pipeline.py
+```
+
+The destination must not already exist. The tracked 1080 manifest identifies its target and output. The rehearsal checks the complete source inventory and every byte other than the version, and builds both revisions of both fixtures.
+
+## Reviewing and obtaining a candidate
+
+The pinned reusable workflow independently checks out the event base and head and uploads a sanitized `vpx-table-review-<head SHA>` report for seven days. It records the merge ref separately. New-branch push events have no base and are skipped; the pull-request event performs the actual base/head review. Advisory CI may succeed with `incomplete_evidence`; inspect the outcome and unknowns rather than interpreting success as full coverage.
+
+Candidate upload defaults to **deny**. An administrator may authorize it outside the PR only after reviewing rights and protections. Even with authorization, P2 uploads `vpx-table-candidate-<head SHA>` only for a non-fork `review_ready` result, retained for three days. The present generated fixture reports incomplete evidence, so no candidate is available from that outcome; do not bypass the gate or substitute a local build for the reviewed artifact.
+
+When an allowed package exists, a second tester can open the exact Actions run, download `vpx-table-candidate-<head SHA>`, extract it to an isolated directory and verify `SHA256SUMS.txt`, for example:
+
+```powershell
+Get-Content SHA256SUMS.txt | ForEach-Object {
+  $hash, $name = $_ -split '  ', 2
+  if ((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash -ne $hash) {
+    throw "Checksum mismatch: $name"
+  }
+}
+```
+
+Compare the candidate hash and head revision with the review report; record the exact digest, player build, observations and any manual testing separately. Never execute a table script or run a player as part of routine CI. The blank fixtures have no meaningful gameplay to test.

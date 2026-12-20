@@ -1,0 +1,222 @@
+"""Rehearse generated fixtures with the pinned tools; never execute table scripts."""
+
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts import pipeline
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def command(args, env=None, stdin=None):
+    return subprocess.run(
+        [str(arg) for arg in args], input=stdin, capture_output=True,
+        env=env, timeout=600, check=False,
+    )
+
+
+def git(project, *args):
+    env = os.environ.copy()
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull,
+               GIT_ATTR_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0")
+    result = command(["git", "-C", project, *args], env)
+    require(result.returncode == 0, f"git {' '.join(args)}: {result.stderr.decode(errors='replace')}")
+    return result.stdout.decode().strip()
+
+
+def copy_project(source, destination, template, candidate):
+    destination.mkdir(parents=True)
+    shutil.copyfile(source / "vpx-project.toml", destination / "vpx-project.toml")
+    shutil.copytree(source / "src" / "table", destination / "src" / "table")
+    if candidate:
+        (destination / "fixture-note.txt").write_text("Generated candidate\n", encoding="utf-8")
+    git(destination, "init", "--quiet", f"--template={template}")
+    git(destination, "add", ".")
+    git(destination, "-c", "user.name=Generated fixture", "-c",
+        "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+        "-c", f"core.hooksPath={template}", "commit", "--quiet", "-m", "Generated fixture")
+    return git(destination, "rev-parse", "HEAD")
+
+
+def load_trusted_helper(path):
+    spec = importlib.util.spec_from_file_location("trusted_vpx_table_ci", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def review_project(engine, vpxtool, base, candidate, target, profile, directory):
+    json_path, markdown_path = directory / "review.json", directory / "review.md"
+    result = command([
+        engine, "--table-review", "compare", "--base", base, "--candidate", candidate,
+        "--vpxtool", vpxtool, "--target", target, "--profile-id", profile["id"],
+        "--player-build", profile["player_build"], "--platform", profile["platform"],
+        "--json", json_path, "--markdown", markdown_path,
+    ])
+    require(json_path.is_file(), f"Review failed: {result.stderr.decode(errors='replace')}")
+    report = json.loads(json_path.read_bytes())
+    require(result.returncode == report["exit_code"], "Review exit code disagrees with report")
+    require(report["policy_outcome"] in {"review_ready", "review_required", "incomplete_evidence"},
+            "Unexpected review policy outcome")
+    require(markdown_path.is_file(), "Missing review Markdown")
+    return report
+
+
+def check_project(engine, vpxtool, project, target, directory, label, expected):
+    report_path = directory / f"{label}.json"
+    result = command([
+        engine, "--table-review", "check", "--project", project, "--vpxtool", vpxtool,
+        "--target", target, "--json", report_path, "--markdown", directory / f"{label}.md",
+    ])
+    require(report_path.is_file(), f"Check failed without report: {result.stderr.decode(errors='replace')}")
+    report = json.loads(report_path.read_bytes())
+    require(result.returncode == report["exit_code"], "Check exit code disagrees with report")
+    require(report["check"]["build_state"] == expected, f"Expected {expected}: {report['check']}")
+    return report
+
+
+def check_sidecar(engine, table, directory):
+    application, preferences = directory / "app", directory / "preferences"
+    (application / "scripts").mkdir(parents=True)
+    preferences.mkdir()
+    env = {key: value for key, value in os.environ.items() if not key.startswith("VPX")}
+    env["VPX_TABLES_ROOT"] = str(table.parent)
+    env["VPX_SCRIPT_ROOTS"] = json.dumps({"app": str(application), "preferences": str(preferences)})
+    request = {
+        "schema_version": 1, "path": table.name, "limit": 40,
+        "profiles": [{"id": "windows-7328", "platform": "windows", "player_build": 7328,
+                      "application_root": "app", "preferences_root": "preferences"}],
+    }
+    original_hash = digest(table)
+    snapshots, deployments, scripts = [], [], []
+    sidecar = table.with_suffix(".vbs")
+    for data in (b'SaveValue "fixture","value",1\r\nSet p = CreateObject("WScript.Shell")\r\n',
+                 b'Table1.FieldOfView = 3\r\nSaveValue "fixture","value",2\r\n',
+                 b"Set p = CreateObject(dynamicClass)\r\n"):
+        sidecar.write_bytes(data)
+        result = command([engine, "--analyze-compatibility"], env, json.dumps(request).encode())
+        require(result.returncode in (0, 3), "Compatibility analysis failed")
+        analysis = json.loads(result.stdout)["profiles"][0]
+        require(analysis["scripts"]["coverage_complete"], "Script selection was incomplete")
+        require(analysis["scripts"]["selected"]["identity"]["sha256"] == digest(sidecar),
+                "Selected script does not identify the sidecar")
+        snapshots.append(analysis["snapshot"])
+        deployments.append(analysis["deployment_sha256"])
+        scripts.append(analysis["scripts"]["selected"]["identity"]["sha256"])
+        require(digest(table) == original_hash, "Sidecar edit changed the VPX")
+    require(len(set(scripts)) == 3 and len(set(deployments)) == 3,
+            "Sidecar edit did not change script and deployment identities")
+    statuses = [{row["check_id"]: row["status"] for row in snap["checks"]} for snap in snapshots]
+    require(statuses[0]["windows-com"] == "complete" and
+            statuses[2]["windows-com"] == "incomplete", "Expected lost COM coverage")
+    for candidate, expected in (
+        (snapshots[1], {"camera": "new", "saved-values": "existing", "windows-com": "resolved"}),
+        (snapshots[2], {"windows-com": "unassessed"}),
+    ):
+        result = command([engine, "--compare-compatibility-findings"], env,
+                         json.dumps({"base": snapshots[0], "candidate": candidate}).encode())
+        require(result.returncode == 0, "Finding comparison failed")
+        findings = json.loads(result.stdout)["findings"]
+        for check, status in expected.items():
+            actual = [row["status"] for row in findings if row["check_id"] == check]
+            require(actual == [status], f"{check} expected {status}: {actual}")
+    sidecar.unlink()
+
+
+def main():
+    paths = pipeline.trusted_paths()
+    pipeline.verify_trusted_tools(paths)
+    workflow_root, _, engine, vpxtool, helper_path = paths
+    helper = load_trusted_helper(helper_path)
+    pins = helper.load_pins(workflow_root / "scripts" / "vpx-table-ci-pins.json")
+    require(json.loads((ROOT / "src" / "table" / "gamedata.json").read_bytes())["friction"] == 0.075,
+            "The 1072 friction control changed")
+    require((ROOT / "src" / "table" / "version.txt").read_bytes() == b"1072",
+            "The original layout changed")
+    original = ROOT / "src" / "table"
+    modern = ROOT / "fixtures" / "generated-1080" / "src" / "table"
+    original_files = {path.relative_to(original) for path in original.rglob("*") if path.is_file()}
+    modern_files = {path.relative_to(modern) for path in modern.rglob("*") if path.is_file()}
+    require(original_files == modern_files, "Generated fixture inventory differs from the baseline")
+    for path in original_files:
+        expected = b"1080" if path.as_posix() == "version.txt" else (original / path).read_bytes()
+        require((modern / path).read_bytes() == expected, f"Generated fixture differs: {path}")
+    with tempfile.TemporaryDirectory(prefix="vpx-reference-") as temp:
+        root = Path(temp)
+        template = root / "empty-git-template"
+        template.mkdir()
+        for label, source, target, layout, profile in (
+            ("1072", ROOT, "10.9", 1072, {"id": "windows-7328", "player_build": 7328, "platform": "windows"}),
+            ("1080", ROOT / "fixtures" / "generated-1080", "10.8", 1080,
+             {"id": "windows-2051", "player_build": 2051, "platform": "windows"}),
+        ):
+            directory = root / label
+            directory.mkdir()
+            base, candidate = directory / "base", directory / "candidate"
+            base_revision = copy_project(source, base, template, False)
+            candidate_revision = copy_project(source, candidate, template, True)
+            helper.verify_checkout(base, base_revision, ".")
+            try:
+                helper.verify_checkout(base, "0" * 40, ".")
+            except helper.ValidationError as error:
+                require("stale source checkout" in str(error), f"Unexpected wrong-base failure: {error}")
+            else:
+                raise AssertionError("Wrong base was accepted")
+            report = review_project(engine, vpxtool, base, candidate, target, profile, directory)
+            require(report["base"]["revision"] == base_revision and
+                    report["candidate"]["revision"] == candidate_revision, "Wrong receipt revisions")
+            require(not report["setting_changes"], "Documentation-only control invented a setting change")
+            for project, key in ((base, "base"), (candidate, "candidate")):
+                receipt = json.loads((project / "build" / "provenance.json").read_bytes())
+                evidence = receipt["evidence"]
+                require(receipt["schema_version"] == 2 and receipt["producer"] == "vpx-mcp",
+                        "Unexpected receipt producer")
+                require(evidence["verification"]["native_vpx_format"] == layout,
+                        "Unexpected native layout")
+                output = project / evidence["output_path"]
+                require(evidence["output"]["sha256"] == report[key]["output_sha256"] == digest(output),
+                        "Output identity differs from receipt")
+                check_project(engine, vpxtool, project, target, directory, f"{key}-check", "verified")
+            revisions = helper.Revisions("pull_request", base_revision, candidate_revision, None,
+                                         "generated/example", "generated/example", False, "refs/pull/1/merge")
+            safe = helper.sanitize_report(report, revisions, pins, target, profile, "advisory", digest(engine))
+            encoded = json.dumps(safe)
+            require(str(root) not in encoded and "fixture-note.txt" not in encoded,
+                    "Sanitized report exposed local paths or source names")
+            if report["policy_outcome"] != "review_ready":
+                require(not helper.should_publish_candidate("allow", False, report["policy_outcome"]),
+                        "Incomplete evidence authorized a candidate")
+            data = candidate / "src" / "table" / "gamedata.json"
+            original = data.read_bytes()
+            data.write_bytes(original + b" ")
+            check_project(engine, vpxtool, candidate, target, directory, "stale", "stale_build")
+            data.write_bytes(b"{invalid")
+            check_project(engine, vpxtool, candidate, target, directory, "invalid", "invalid_source")
+            data.write_bytes(original)
+            check_project(engine, vpxtool, candidate, target, directory, "restored", "verified")
+            if label == "1072":
+                check_sidecar(engine, base / "build" / "Example Table.vpx", directory)
+            print(f"PASS: generated {label} builds, receipts, sanitized review and negative controls "
+                  f"({report['policy_outcome']})")
+    print("PASS: sidecar deployment drift and new, existing, resolved and unassessed findings")
+
+
+if __name__ == "__main__":
+    main()

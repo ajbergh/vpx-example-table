@@ -9,6 +9,15 @@ Use the [shared GT backlog](https://github.com/ajbergh/vpx-mcp/blob/7cb56a745f0f
 - [ ] GT-04 — Reproduce the added eight-byte CustomInfoTags stream and inspect repeated round trips before classifying it.
 - [ ] GT-05–07 — Automate no-clobber, stale build, invalid source, missing file and wrong-tool cases on clean runners. Record MCP inventory and revision.
 
+### P4 reference pipeline evidence
+
+- P2 merged as [vpx-mcp PR 21](https://github.com/ajbergh/vpx-mcp/pull/21) at `0a12ab0352c8eb27b233997a117214da40af8977`; P3 merged as [starter PR 1](https://github.com/ajbergh/vpx-table-template/pull/1) at `9fc8c475c4912cda3f1bdd4482bd0e8fae946980`. The caller and starter setup pin these immutable revisions. The trusted P1 engine source is `e0ff076e54c899fc4c819fd2a02f6cd3fdf1a3f3`; VPXTool is 0.40.6. Engine binaries are built and verified per run, not asserted reproducible across machines.
+- The original 1072 source and friction `0.075` are preserved for P4a. The separate 1080 source is a byte-for-byte copy except for the version marker, with a 10.8/Windows build 2051 profile; the 1072 project uses 10.9/Windows build 7328. [Reproduction and tester instructions](README.md) require only generated input.
+- Local Windows static rehearsal built and checked clean base and candidate copies of each fixture, verified canonical v2 receipts and output hashes, and sanitized both comparisons. It rejected stale source, invalid game data and an incorrect base. Inert sidecar changes altered deployment identity without altering the VPX and exercised new, existing, resolved and unassessed findings; lost COM coverage produced an unassessed, not resolved, finding. No table scripts were executed.
+- Both generated comparisons returned `incomplete_evidence`. P2's advisory CI can pass without asserting completeness; its candidate gate refuses non-`review_ready` results even when external policy allows upload. The current repository has no candidate-policy variable and no main branch protection. An owner must configure required checks, protect workflow/policy changes and decide artifact rights outside PR-controlled files. No settings were changed.
+- The pinned P2 workflow does not explicitly reject unhydrated LFS pointers in all assets; local starter validation checks pointers. No LFS content is used by these fixtures.
+- Hosted PR/run URLs and exact reviewed head/base revisions must be recorded after the checks complete. Candidate upload and independent tester download remain unverified until a genuinely `review_ready` result is authorized. No manual player, editor, gameplay or cabinet tests were performed.
+
 ## Integration rehearsals
 
 1. **GT-15–20** — Run a metadata-only PR changing table_blurb. Compare two clean builds, report the exact intended change and provide a checksum-bound candidate after permission review.
@@ -18,7 +27,7 @@ Use the [shared GT backlog](https://github.com/ajbergh/vpx-mcp/blob/7cb56a745f0f
 
 ## Planned compatibility work
 
-[CI-01–24 engineering contract](https://github.com/ajbergh/vpx-mcp/blob/7cb56a745f0fe8da338ddbe8dd270fdab03e4446/docs/COMPATIBILITY.md) · [Integration matrix](https://github.com/ajbergh/vpx-mcp/blob/7cb56a745f0fe8da338ddbe8dd270fdab03e4446/docs/GITHUB_PIPELINE.md). These are pending targets. The current Python receipt verifies local build inputs and output only.
+[CI-01–24 engineering contract](https://github.com/ajbergh/vpx-mcp/blob/7cb56a745f0fe8da338ddbe8dd270fdab03e4446/docs/COMPATIBILITY.md) · [Integration matrix](https://github.com/ajbergh/vpx-mcp/blob/7cb56a745f0fe8da338ddbe8dd270fdab03e4446/docs/GITHUB_PIPELINE.md). P4 uses the pinned Rust engine's v2 receipt; the earlier Python-v1 receipt is rejected.
 
 - [ ] **CI-01–04** — Generate distinct inert embedded, same-stem and folder VBS samples in temporary locations. Verify selection order, shadowing, identical bytes from different sources, missing roots, ambiguity and fallback after removal. A sidecar-only edit must leave the binary hash unchanged and invalidate the linked deployment evidence.
 - [ ] **CI-05–08** — Retain 1072 as the baseline for explicit unsupported coverage. Add a separate generated or authorized 108x fixture for 10.8.0 build 2051 and 10.9 Beta 2 build 7328. Verify issue boundaries independently on a later build.
