@@ -23,24 +23,42 @@ The primary project targets VPX 10.9, Windows player build 7328. The 1080 fixtur
 
 ## Reproduce the 1080 source
 
-The original 1072 was generated with VPXTool 0.40.6 `new` followed by `extract`. The separate 1080 source follows the upstream generated-fixture rehearsal: copy those ten extracted files unchanged and replace only `version.txt` with the ASCII bytes `1080` (no newline). To recreate in a fresh checkout after saving any existing 1080 fixture elsewhere:
+The original 1072 was generated with VPXTool 0.40.6 `new` followed by `extract`. The separate 1080 source follows the upstream generated-fixture rehearsal: copy the ten extracted files at baseline commit `37b20ecf81736ba455fe67ad38b0dfea15c7707c` and replace only `version.txt` with the ASCII bytes `1080` (no newline). In a fresh checkout, preserve any existing 1080 source elsewhere before recreating it:
 
 ```powershell
 if (Test-Path -LiteralPath 'fixtures\generated-1080\src\table') {
   throw 'Destination already exists; preserve it before recreating the fixture.'
 }
-Copy-Item -Recurse src\table fixtures\generated-1080\src\table
-[System.IO.File]::WriteAllText(
-  (Join-Path $PWD 'fixtures\generated-1080\src\table\version.txt'),
-  '1080', [System.Text.UTF8Encoding]::new($false))
+$stage = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $stage | Out-Null
+try {
+  $archive = Join-Path $stage 'baseline.zip'
+  git archive --format=zip --output $archive 37b20ecf81736ba455fe67ad38b0dfea15c7707c src\table
+  if ($LASTEXITCODE -ne 0) { throw 'Baseline commit unavailable; fetch it from origin first.' }
+  Expand-Archive -LiteralPath $archive -DestinationPath $stage
+  Copy-Item -Recurse (Join-Path $stage 'src\table') fixtures\generated-1080\src\table
+  [System.IO.File]::WriteAllText(
+    (Join-Path $PWD 'fixtures\generated-1080\src\table\version.txt'),
+    '1080', [System.Text.UTF8Encoding]::new($false))
+} finally {
+  Remove-Item -LiteralPath $stage -Recurse -Force
+}
 python tests\reference_pipeline.py
 ```
 
-The destination must not already exist. The tracked 1080 manifest identifies its target and output. The rehearsal checks the complete source inventory and every byte other than the version, and builds both revisions of both fixtures.
+The destination must not already exist. The tracked 1080 manifest identifies its target and output. The rehearsal independently checks the 1080 marker and friction control, and builds both revisions of both fixtures; it permits an intentional 1072 source edit.
 
 ## Reviewing and obtaining a candidate
 
 The pinned reusable workflow independently checks out the event base and head and uploads a sanitized `vpx-table-review-<head SHA>` report for seven days. It records the merge ref separately. New-branch push events have no base and are skipped; the pull-request event performs the actual base/head review. Advisory CI may succeed with `incomplete_evidence`; inspect the outcome and unknowns rather than interpreting success as full coverage.
+
+List intended scope tokens in the PR body, such as `setting:friction`. This is a contributor claim, **not approval or artifact authorization**. After review, an authorized maintainer may set the external repository variable `VPX_TABLE_APPROVED_SCOPE` to JSON with the exact base and head commit SHAs and approved tokens:
+
+```json
+{"base_sha":"<40-character-base-sha>","head_sha":"<40-character-head-sha>","scope":["setting:friction"]}
+```
+
+Replace both placeholders with the actual lowercase SHAs. Restrict changes to this variable through repository administration; never derive approval from PR-controlled files or text. Rerun the workflow after changing it. The approved scope applies only when both event revisions match; missing or stale approval applies no scope and leaves changes classified as drift. Malformed approvals fail. Update or remove the variable after revisions change. Scope approval is separate from candidate-artifact authorization.
 
 Candidate upload defaults to **deny**. An administrator may authorize it outside the PR only after reviewing rights and protections. Even with authorization, P2 uploads `vpx-table-candidate-<head SHA>` only for a non-fork `review_ready` result, retained for three days. The present generated fixture reports incomplete evidence, so no candidate is available from that outcome; do not bypass the gate or substitute a local build for the reviewed artifact.
 

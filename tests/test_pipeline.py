@@ -1,6 +1,10 @@
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
+import textwrap
 import unittest
 
 from scripts import pipeline
@@ -58,6 +62,61 @@ class PipelineTests(unittest.TestCase):
             workflow,
         )
         self.assertIn(f'target: "{settings["target"]}"', workflow)
+
+    def test_approved_scope_is_bound_to_exact_event_revisions(self):
+        workflow = (pipeline.ROOT / ".github" / "workflows" / "validate.yml").read_text(
+            encoding="utf-8"
+        )
+        script = workflow.split("          # BEGIN_SCOPE_PY\n", 1)[1].split(
+            "          # END_SCOPE_PY\n", 1
+        )[0]
+        script = textwrap.dedent(script)
+        base, head, other = "a" * 40, "b" * 40, "c" * 40
+        event = {"pull_request": {"base": {"sha": base}, "head": {"sha": head},
+                                  "body": "<!-- vpx-review-scope\nsetting:unauthorized\n-->"},
+                 "before": base, "after": head}
+        approved = {"base_sha": base, "head_sha": head, "scope": ["setting:friction"]}
+        cases = (
+            ("pull_request", json.dumps(approved), base, head, ["setting:friction"], True),
+            ("pull_request", "", base, head, [], True),
+            ("pull_request", json.dumps({**approved, "base_sha": other}), base, head, [], True),
+            ("pull_request", json.dumps({**approved, "head_sha": other}), base, head, [], True),
+            ("push", json.dumps(approved), base, head, ["setting:friction"], True),
+            ("workflow_dispatch", json.dumps(approved), base, head, ["setting:friction"], True),
+            ("workflow_dispatch", json.dumps(approved), other, head, [], True),
+            ("pull_request", "{", base, head, [], False),
+            ("pull_request", json.dumps({**approved, "extra": True}), base, head, [], False),
+            ("pull_request", json.dumps({**approved, "scope": ["invalid"]}), base, head, [], False),
+            ("pull_request", json.dumps({**approved, "scope": ["setting:x", "setting:x"]}), base, head, [], False),
+            ("pull_request", json.dumps({**approved, "scope": [f"setting:{i}" for i in range(513)]}), base, head, [], False),
+            ("pull_request", json.dumps({**approved, "head_sha": "not-a-sha"}), base, head, [], False),
+            ("unknown", json.dumps(approved), base, head, [], False),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            event_path = Path(directory) / "event.json"
+            output_path = Path(directory) / "output.txt"
+            for event_name, scope, input_base, input_head, expected, success in cases:
+                with self.subTest(event=event_name, scope=scope, input_base=input_base):
+                    event_path.write_text(json.dumps(event), encoding="utf-8")
+                    output_path.write_text("", encoding="utf-8")
+                    env = {
+                        **os.environ,
+                        "GITHUB_EVENT_NAME": event_name,
+                        "GITHUB_EVENT_PATH": str(event_path),
+                        "GITHUB_OUTPUT": str(output_path),
+                        "APPROVED_SCOPE": scope,
+                        "INPUT_BASE_SHA": input_base,
+                        "INPUT_HEAD_SHA": input_head,
+                    }
+                    result = subprocess.run(
+                        [sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=30
+                    )
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    if success:
+                        output = output_path.read_text(encoding="utf-8").splitlines()
+                        self.assertTrue(output[0].startswith("scope<<"))
+                        self.assertEqual(output[-1], output[0].split("<<", 1)[1])
+                        self.assertEqual(output[1:-1], expected)
 
 
 if __name__ == "__main__":

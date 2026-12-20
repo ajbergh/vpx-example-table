@@ -40,10 +40,12 @@ def git(project, *args):
     return result.stdout.decode().strip()
 
 
-def copy_project(source, destination, template, candidate):
+def copy_project(source, destination, template, candidate, game_data=None):
     destination.mkdir(parents=True)
     shutil.copyfile(source / "vpx-project.toml", destination / "vpx-project.toml")
     shutil.copytree(source / "src" / "table", destination / "src" / "table")
+    if game_data is not None:
+        (destination / "src" / "table" / "gamedata.json").write_bytes(game_data)
     if candidate:
         (destination / "fixture-note.txt").write_text("Generated candidate\n", encoding="utf-8")
     git(destination, "init", "--quiet", f"--template={template}")
@@ -62,14 +64,17 @@ def load_trusted_helper(path):
     return module
 
 
-def review_project(engine, vpxtool, base, candidate, target, profile, directory):
+def review_project(engine, vpxtool, base, candidate, target, profile, directory, scope=()):
     json_path, markdown_path = directory / "review.json", directory / "review.md"
-    result = command([
+    args = [
         engine, "--table-review", "compare", "--base", base, "--candidate", candidate,
         "--vpxtool", vpxtool, "--target", target, "--profile-id", profile["id"],
         "--player-build", profile["player_build"], "--platform", profile["platform"],
         "--json", json_path, "--markdown", markdown_path,
-    ])
+    ]
+    for token in scope:
+        args.extend(["--scope", token])
+    result = command(args)
     require(json_path.is_file(), f"Review failed: {result.stderr.decode(errors='replace')}")
     report = json.loads(json_path.read_bytes())
     require(result.returncode == report["exit_code"], "Review exit code disagrees with report")
@@ -92,12 +97,21 @@ def check_project(engine, vpxtool, project, target, directory, label, expected):
     return report
 
 
-def check_sidecar(engine, table, directory):
+def check_sidecar(engine, engine_root, vpxtool, table, directory):
     application, preferences = directory / "app", directory / "preferences"
     (application / "scripts").mkdir(parents=True)
     preferences.mkdir()
+    tables = directory.parent / "deployment-tables"
+    tables.mkdir()
+    deployed_table = tables / table.name
+    shutil.copyfile(table, deployed_table)
+    require(digest(table) == digest(deployed_table), "Deployment differs from verified build")
+    table = deployed_table
     env = {key: value for key, value in os.environ.items() if not key.startswith("VPX")}
     env["VPX_TABLES_ROOT"] = str(table.parent)
+    env["VPX_PROJECTS_ROOT"] = str(directory)
+    env["VPXTOOL_PATH"] = str(vpxtool)
+    env["VPX_TOOL_PROFILES"] = "project"
     env["VPX_SCRIPT_ROOTS"] = json.dumps({"app": str(application), "preferences": str(preferences)})
     request = {
         "schema_version": 1, "path": table.name, "limit": 40,
@@ -105,22 +119,47 @@ def check_sidecar(engine, table, directory):
                       "application_root": "app", "preferences_root": "preferences"}],
     }
     original_hash = digest(table)
+    smoke = load_trusted_helper(engine_root / "tests" / "smoke.py")
+    client = smoke.Client(str(engine), env)
+    deployment_request = {
+        "path": "base", "deployed_table": table.name, "profile": request["profiles"][0],
+    }
     snapshots, deployments, scripts = [], [], []
     sidecar = table.with_suffix(".vbs")
-    for data in (b'SaveValue "fixture","value",1\r\nSet p = CreateObject("WScript.Shell")\r\n',
-                 b'Table1.FieldOfView = 3\r\nSaveValue "fixture","value",2\r\n',
-                 b"Set p = CreateObject(dynamicClass)\r\n"):
-        sidecar.write_bytes(data)
-        result = command([engine, "--analyze-compatibility"], env, json.dumps(request).encode())
-        require(result.returncode in (0, 3), "Compatibility analysis failed")
-        analysis = json.loads(result.stdout)["profiles"][0]
-        require(analysis["scripts"]["coverage_complete"], "Script selection was incomplete")
-        require(analysis["scripts"]["selected"]["identity"]["sha256"] == digest(sidecar),
-                "Selected script does not identify the sidecar")
-        snapshots.append(analysis["snapshot"])
-        deployments.append(analysis["deployment_sha256"])
-        scripts.append(analysis["scripts"]["selected"]["identity"]["sha256"])
-        require(digest(table) == original_hash, "Sidecar edit changed the VPX")
+    try:
+        reply = client.request("initialize", {
+            "protocolVersion": "2025-11-25", "capabilities": {},
+            "clientInfo": {"name": "reference-deployment-test", "version": "1"},
+        })
+        require("result" in reply, "MCP initialization failed")
+        client.send({"method": "notifications/initialized"})
+        for data in (b'SaveValue "fixture","value",1\r\nSet p = CreateObject("WScript.Shell")\r\n',
+                     b'Table1.FieldOfView = 3\r\nSaveValue "fixture","value",2\r\n',
+                     b"Set p = CreateObject(dynamicClass)\r\n"):
+            sidecar.write_bytes(data)
+            deployment = client.call("vpx_project_deployment_status", deployment_request)
+            require(deployment["status"] == "recorded", "Deployment identity was not recorded")
+            if deployments:
+                previous = client.call("vpx_project_deployment_status", {
+                    **deployment_request, "expected_deployment_sha256": deployments[-1],
+                })
+                require(previous["status"] == "stale", "Changed sidecar did not invalidate deployment")
+            verified = client.call("vpx_project_deployment_status", {
+                **deployment_request, "expected_deployment_sha256": deployment["deployment_sha256"],
+            })
+            require(verified["status"] == "verified", "Current deployment identity did not verify")
+            result = command([engine, "--analyze-compatibility"], env, json.dumps(request).encode())
+            require(result.returncode in (0, 3), "Compatibility analysis failed")
+            analysis = json.loads(result.stdout)["profiles"][0]
+            require(analysis["scripts"]["coverage_complete"], "Script selection was incomplete")
+            require(analysis["scripts"]["selected"]["identity"]["sha256"] == digest(sidecar),
+                    "Selected script does not identify the sidecar")
+            snapshots.append(analysis["snapshot"])
+            deployments.append(deployment["deployment_sha256"])
+            scripts.append(analysis["scripts"]["selected"]["identity"]["sha256"])
+            require(digest(table) == original_hash, "Sidecar edit changed the VPX")
+    finally:
+        client.close()
     require(len(set(scripts)) == 3 and len(set(deployments)) == 3,
             "Sidecar edit did not change script and deployment identities")
     statuses = [{row["check_id"]: row["status"] for row in snap["checks"]} for snap in snapshots]
@@ -143,21 +182,15 @@ def check_sidecar(engine, table, directory):
 def main():
     paths = pipeline.trusted_paths()
     pipeline.verify_trusted_tools(paths)
-    workflow_root, _, engine, vpxtool, helper_path = paths
+    workflow_root, engine_root, engine, vpxtool, helper_path = paths
     helper = load_trusted_helper(helper_path)
     pins = helper.load_pins(workflow_root / "scripts" / "vpx-table-ci-pins.json")
-    require(json.loads((ROOT / "src" / "table" / "gamedata.json").read_bytes())["friction"] == 0.075,
-            "The 1072 friction control changed")
     require((ROOT / "src" / "table" / "version.txt").read_bytes() == b"1072",
             "The original layout changed")
-    original = ROOT / "src" / "table"
     modern = ROOT / "fixtures" / "generated-1080" / "src" / "table"
-    original_files = {path.relative_to(original) for path in original.rglob("*") if path.is_file()}
-    modern_files = {path.relative_to(modern) for path in modern.rglob("*") if path.is_file()}
-    require(original_files == modern_files, "Generated fixture inventory differs from the baseline")
-    for path in original_files:
-        expected = b"1080" if path.as_posix() == "version.txt" else (original / path).read_bytes()
-        require((modern / path).read_bytes() == expected, f"Generated fixture differs: {path}")
+    require((modern / "version.txt").read_bytes() == b"1080", "The generated layout changed")
+    require(json.loads((modern / "gamedata.json").read_bytes())["friction"] == 0.075,
+            "The independent 1080 friction control changed")
     with tempfile.TemporaryDirectory(prefix="vpx-reference-") as temp:
         root = Path(temp)
         template = root / "empty-git-template"
@@ -212,10 +245,29 @@ def main():
             data.write_bytes(original)
             check_project(engine, vpxtool, candidate, target, directory, "restored", "verified")
             if label == "1072":
-                check_sidecar(engine, base / "build" / "Example Table.vpx", directory)
+                check_sidecar(engine, engine_root, vpxtool, base / "build" / "Example Table.vpx", directory)
             print(f"PASS: generated {label} builds, receipts, sanitized review and negative controls "
                   f"({report['policy_outcome']})")
+        scope_dir = root / "declared-physics"
+        scope_dir.mkdir()
+        baseline = (modern / "gamedata.json").read_bytes()
+        before, after = b'"friction": 0.075', b'"friction": 0.120'
+        require(baseline.count(before) == 1, "The generated friction control is ambiguous")
+        base, candidate = scope_dir / "base", scope_dir / "candidate"
+        copy_project(ROOT, base, template, False, baseline)
+        copy_project(ROOT, candidate, template, True, baseline.replace(before, after, 1))
+        report = review_project(
+            engine, vpxtool, base, candidate, "10.9",
+            {"id": "windows-7328", "player_build": 7328, "platform": "windows"},
+            scope_dir, ("setting:friction",),
+        )
+        friction = [change for change in report["setting_changes"] if change["field"] == "friction"]
+        require(len(friction) == 1 and friction[0]["classification"] == "in_scope" and
+                abs(friction[0]["percent_change"] - 60) < 0.00002,
+                "Declared friction scope or percentage was not preserved")
+        require("setting:friction" not in report["scope_drift"], "Declared friction was scope drift")
     print("PASS: sidecar deployment drift and new, existing, resolved and unassessed findings")
+    print("PASS: declared friction scope reports +60% without modifying tracked source")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ name: VPX source checks
 on:
   push:
   pull_request:
+    types: [opened, reopened, synchronize, edited]
   workflow_dispatch:
     inputs:
       base-sha:
@@ -18,8 +19,70 @@ permissions:
   contents: read
 
 jobs:
+  declared-scope:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - name: Read externally approved review scope
+        id: scope
+        shell: bash
+        env:
+          APPROVED_SCOPE: ${{ vars.VPX_TABLE_APPROVED_SCOPE || '' }}
+          INPUT_BASE_SHA: ${{ inputs.base-sha || '' }}
+          INPUT_HEAD_SHA: ${{ inputs.head-sha || '' }}
+        run: |
+          python - <<'PY'
+          # BEGIN_SCOPE_PY
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import uuid
+
+          event_name = os.environ["GITHUB_EVENT_NAME"]
+          raw = os.environ.get("APPROVED_SCOPE", "")
+          tokens = []
+          pattern = re.compile(r"(?:setting|object|asset|dependency):[^\x00-\x1f\x7f]{1,512}|script:effective")
+          if raw:
+              approved = json.loads(raw)
+              if not isinstance(approved, dict) or set(approved) != {"base_sha", "head_sha", "scope"}:
+                  raise ValueError("Approved scope must specify only base_sha, head_sha and scope")
+              for key in ("base_sha", "head_sha"):
+                  if not isinstance(approved[key], str) or not re.fullmatch(r"[0-9a-f]{40}", approved[key]):
+                      raise ValueError(f"Approved scope has an invalid {key}")
+              declared = approved["scope"]
+              if not isinstance(declared, list) or len(declared) > 512 or any(
+                  not isinstance(token, str) or not pattern.fullmatch(token) for token in declared
+              ) or len(declared) != len(set(declared)):
+                  raise ValueError("Approved scope contains invalid or duplicate tokens")
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+              if event_name == "pull_request":
+                  base = event["pull_request"]["base"]["sha"]
+                  head = event["pull_request"]["head"]["sha"]
+              elif event_name == "push":
+                  base, head = event["before"], event["after"]
+              elif event_name == "workflow_dispatch":
+                  base, head = os.environ["INPUT_BASE_SHA"], os.environ["INPUT_HEAD_SHA"]
+              else:
+                  raise ValueError("Unsupported scope event")
+              if base == approved["base_sha"] and head == approved["head_sha"]:
+                  tokens = declared
+              else:
+                  print("::notice::Approved scope is for different revisions; no scope is applied.")
+          delimiter = f"VPX_SCOPE_{uuid.uuid4().hex}"
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+              output.write(f"scope<<{delimiter}\n")
+              for token in tokens:
+                  output.write(f"{token}\n")
+              output.write(f"{delimiter}\n")
+          # END_SCOPE_PY
+          PY
+
   table-review:
     name: table-review
+    needs: declared-scope
     if: github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000'
     uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@0a12ab0352c8eb27b233997a117214da40af8977
     with:
@@ -29,6 +92,7 @@ jobs:
       player-build: 7328
       platform: windows
       review-policy: advisory
+      expected-scope: ${{ needs.declared-scope.outputs.scope }}
       report-json: reports/table-review.json
       report-markdown: reports/table-review.md
       base-sha: ${{ inputs.base-sha || '' }}
