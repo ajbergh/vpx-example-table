@@ -71,3 +71,14 @@ jobs:
           python tests\reference_pipeline.py
           if ($LASTEXITCODE -ne 0) { throw 'Reference rehearsal failed.' }
           'Generated static fixture rehearsal passed. No table scripts were executed; gameplay is not tested.' >> $env:GITHUB_STEP_SUMMARY
+      - name: Exercise trusted candidate policy and synthetic package
+        shell: pwsh
+        run: |
+          $trusted = Join-Path $env:LOCALAPPDATA 'VPXTableTools\workflow-0a12ab0352c8eb27b233997a117214da40af8977'
+          Push-Location $trusted
+          try {
+            python -m unittest discover -s tests -p test_vpx_table_ci.py -v
+            if ($LASTEXITCODE -ne 0) { throw 'Trusted workflow policy tests failed.' }
+          } finally {
+            Pop-Location
+          }
