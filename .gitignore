@@ -1,4 +1,6 @@
 /build/
+/fixtures/generated-1080/build/
+/reports/
 *.vpx
 *.nv
 *.nvram

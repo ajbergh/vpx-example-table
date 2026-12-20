@@ -1,5 +1,8 @@
 ## Intent and base revision
 
+List intended scope tokens (for example `setting:friction`); a maintainer
+must separately approve scope for the exact base and head revisions.
+
 ## Changed objects, assets and permissions
 
 ## Evidence
