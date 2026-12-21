@@ -1,8 +1,12 @@
 # VPX example table
 
-Two generated blank VPXTool fixtures exercise the contribution pipeline without commercial content, ROMs, gameplay, artwork or cabinet data. The original [1072 source](src/table) remains the P4a baseline, including friction `0.075`. [1080](fixtures/generated-1080) is a separate structural fixture. Neither is a playable table.
+Three generated/original VPXTool fixtures exercise the contribution and release pipeline without commercial content, ROMs, or cabinet data:
 
-[Roadmap and evidence](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Distribution policy](DISTRIBUTION.md) · [Shared pipeline](https://github.com/ajbergh/vpx-mcp/blob/0a12ab0352c8eb27b233997a117214da40af8977/docs/COMMUNITY_PIPELINE.md)
+1. Minimal [1072 baseline](src/table) (retains the `P4a` `0.120` friction demonstration edit; not playable).
+2. Isolated [1080 structural fixture](fixtures/generated-1080) (retains the `0.075` friction control; not playable).
+3. Separate original [Engineering Lab fixture](fixtures/engineering-lab) (`P7` — buildable original 1072 playfield with flippers, bumpers, slingshots, ramp, kickers, targets, spinner, gates, GI, inserts, flashers, synthesized PCM WAVs, generated playfield PNG, and standalone VBScript). **Not yet manually playtested; playability is not claimed until tested** using [its gameplay checklist](fixtures/engineering-lab/PLAYTEST.md).
+
+[Roadmap and evidence](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Distribution policy](DISTRIBUTION.md) · [Engineering Lab](fixtures/engineering-lab/README.md) · [Demo branches plan](fixtures/engineering-lab/DEMO_BRANCHES.md) · [Shared pipeline](https://github.com/ajbergh/vpx-mcp/blob/0a12ab0352c8eb27b233997a117214da40af8977/docs/COMMUNITY_PIPELINE.md)
 
 ## Windows setup and local validation
 

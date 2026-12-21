@@ -1,0 +1,72 @@
+[
+  {
+    "name": "MatPlayfield",
+    "base_color": "#16202a",
+    "glossy_color": "#000000",
+    "clearcoat_color": "#000000",
+    "wrap_lighting": 0.0,
+    "is_metal": false,
+    "roughness": 0.35,
+    "glossy_image_lerp": 1,
+    "edge": 1.0,
+    "thickness": 0,
+    "opacity": 1.0,
+    "opacity_active_edge_alpha": 0
+  },
+  {
+    "name": "MatMetal",
+    "base_color": "#b8c4d0",
+    "glossy_color": "#000000",
+    "clearcoat_color": "#000000",
+    "wrap_lighting": 0.0,
+    "is_metal": true,
+    "roughness": 0.85,
+    "glossy_image_lerp": 1,
+    "edge": 1.0,
+    "thickness": 0,
+    "opacity": 1.0,
+    "opacity_active_edge_alpha": 0
+  },
+  {
+    "name": "MatRubber",
+    "base_color": "#e6ecf2",
+    "glossy_color": "#000000",
+    "clearcoat_color": "#000000",
+    "wrap_lighting": 0.0,
+    "is_metal": false,
+    "roughness": 0.25,
+    "glossy_image_lerp": 1,
+    "edge": 1.0,
+    "thickness": 0,
+    "opacity": 1.0,
+    "opacity_active_edge_alpha": 0
+  },
+  {
+    "name": "MatPlasticRed",
+    "base_color": "#c83232",
+    "glossy_color": "#000000",
+    "clearcoat_color": "#000000",
+    "wrap_lighting": 0.0,
+    "is_metal": false,
+    "roughness": 0.6,
+    "glossy_image_lerp": 1,
+    "edge": 1.0,
+    "thickness": 0,
+    "opacity": 1.0,
+    "opacity_active_edge_alpha": 0
+  },
+  {
+    "name": "MatPlasticBlue",
+    "base_color": "#2868c8",
+    "glossy_color": "#000000",
+    "clearcoat_color": "#000000",
+    "wrap_lighting": 0.0,
+    "is_metal": false,
+    "roughness": 0.6,
+    "glossy_image_lerp": 1,
+    "edge": 1.0,
+    "thickness": 0,
+    "opacity": 1.0,
+    "opacity_active_edge_alpha": 0
+  }
+]

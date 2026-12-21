@@ -1,0 +1,81 @@
+{
+  "Ramp": {
+    "height_bottom": 0.0,
+    "height_top": 0.0,
+    "width_bottom": 72.0,
+    "width_top": 64.0,
+    "material": "MatMetal",
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "ramp_type": "flat",
+    "name": "RampLeft",
+    "image": "",
+    "image_alignment": "world",
+    "image_walls": true,
+    "left_wall_height": 24.0,
+    "right_wall_height": 24.0,
+    "left_wall_height_visible": 24.0,
+    "right_wall_height_visible": 24.0,
+    "hit_event": null,
+    "threshold": null,
+    "elasticity": 0.0,
+    "friction": 0.0,
+    "scatter": 0.0,
+    "is_collidable": true,
+    "is_visible": true,
+    "depth_bias": 0.0,
+    "wire_diameter": 8.0,
+    "wire_distance_x": 38.0,
+    "wire_distance_y": 88.0,
+    "is_reflection_enabled": null,
+    "physics_material": null,
+    "overwrite_physics": null,
+    "drag_points": [
+      {
+        "x": 230.0,
+        "y": 1020.0,
+        "z": 0.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 195.0,
+        "y": 760.0,
+        "z": 65.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 200.0,
+        "y": 480.0,
+        "z": 80.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 105.0,
+        "y": 720.0,
+        "z": 55.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 126.0,
+        "y": 1450.0,
+        "z": 0.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "Spinner": {
+    "center": {
+      "x": 305.0,
+      "y": 880.0
+    },
+    "rotation": 0.0,
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "height": 60.0,
+    "length": 75.0,
+    "damping": 0.9879,
+    "angle_max": 0.0,
+    "angle_min": 0.0,
+    "elasticity": 0.3,
+    "is_visible": true,
+    "show_bracket": true,
+    "material": "",
+    "image": "",
+    "surface": "",
+    "name": "SpinnerMain",
+    "is_reflection_enabled": null
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "Light": {
+    "center": {
+      "x": 225.0,
+      "y": 1120.0
+    },
+    "height": null,
+    "falloff_radius": 45.0,
+    "falloff_power": 0.0,
+    "state_u32": 0,
+    "state": null,
+    "color": "#28dcff",
+    "color2": "#ffa957",
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "blink_pattern": "10",
+    "image": "",
+    "blink_interval": 0,
+    "intensity": 4.5,
+    "transmission_scale": 0.5,
+    "surface": "",
+    "name": "InsertRampLit",
+    "is_backglass": false,
+    "depth_bias": 0.0,
+    "fade_speed_up": 0.2,
+    "fade_speed_down": 0.2,
+    "is_bulb_light": false,
+    "is_image_mode": false,
+    "show_bulb_mesh": false,
+    "has_static_bulb_mesh": null,
+    "show_reflection_on_ball": true,
+    "mesh_radius": 20.0,
+    "bulb_modulate_vs_add": 0.9,
+    "bulb_halo_height": 28.0,
+    "shadows": null,
+    "fader": null,
+    "visible": null,
+    "drag_points": []
+  }
+}

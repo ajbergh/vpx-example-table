@@ -1,5 +1,6 @@
 /build/
 /fixtures/generated-1080/build/
+/fixtures/engineering-lab/build/
 /reports/
 *.vpx
 *.nv

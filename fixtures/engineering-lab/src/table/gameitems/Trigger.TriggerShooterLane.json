@@ -1,0 +1,66 @@
+{
+  "Trigger": {
+    "center": {
+      "x": 895.0,
+      "y": 1755.0
+    },
+    "radius": 25.0,
+    "rotation": 0.0,
+    "wire_thickness": null,
+    "scale_x": 0.0,
+    "scale_y": 0.0,
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "material": "",
+    "surface": "",
+    "is_visible": false,
+    "is_enabled": true,
+    "hit_height": 50.0,
+    "name": "TriggerShooterLane",
+    "shape": "none",
+    "anim_speed": 0.0,
+    "is_reflection_enabled": null,
+    "drag_points": [
+      {
+        "x": 870.0,
+        "y": 1730.0,
+        "z": 0.0,
+        "smooth": false,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 920.0,
+        "y": 1730.0,
+        "z": 0.0,
+        "smooth": false,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 920.0,
+        "y": 1780.0,
+        "z": 0.0,
+        "smooth": false,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 870.0,
+        "y": 1780.0,
+        "z": 0.0,
+        "smooth": false,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      }
+    ]
+  }
+}

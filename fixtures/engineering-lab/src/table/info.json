@@ -1,0 +1,15 @@
+{
+  "table_name": "Engineering Lab",
+  "author_name": "VPX Example Table Contributors",
+  "table_blurb": "Original generated VPX Engineering Lab fixture.",
+  "table_rules": "Launch ball with Plunger; score on Bumpers, Slingshots, Targets, Spinner, Ramp, and Scoop.",
+  "author_email": null,
+  "release_date": null,
+  "table_save_rev": null,
+  "table_version": "0.1.0",
+  "author_website": null,
+  "table_save_date": null,
+  "table_description": "Original generated VPX 1072 Engineering Lab fixture for collaborative pipeline, CI review, and release rehearsals. No commercial game, copied assets, or ROM dependencies.",
+  "properties": {},
+  "properties_order": []
+}

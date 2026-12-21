@@ -1,0 +1,62 @@
+{
+  "Trigger": {
+    "center": {
+      "x": 126.0,
+      "y": 1460.0
+    },
+    "radius": 25.0,
+    "rotation": 0.0,
+    "wire_thickness": null,
+    "scale_x": 0.0,
+    "scale_y": 0.0,
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "material": "",
+    "surface": "",
+    "is_visible": false,
+    "is_enabled": true,
+    "hit_height": 50.0,
+    "name": "TriggerRampReturn",
+    "shape": "none",
+    "anim_speed": 0.0,
+    "is_reflection_enabled": null,
+    "drag_points": [
+      {
+        "x": 106.0,
+        "y": 1435.0,
+        "z": 0.0,
+        "smooth": false,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 146.0,
+        "y": 1435.0,
+        "z": 0.0,
+        "smooth": false,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 146.0,
+        "y": 1485.0,
+        "z": 0.0,
+        "smooth": false,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 106.0,
+        "y": 1485.0,
+        "z": 0.0,
+        "smooth": false,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      }
+    ]
+  }
+}
