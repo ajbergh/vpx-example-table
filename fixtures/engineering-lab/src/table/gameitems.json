@@ -182,5 +182,13 @@
   {
     "file_name": "TextBox.ScoreBox.json",
     "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallShooterBottom.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallDrainBackstop.json",
+    "is_locked": false
   }
 ]

@@ -32,45 +32,43 @@
     "backglass": null,
     "drag_points": [
       {
-        "x": 215.0,
-        "y": 740.0,
+        "x": 275.0,
+        "y": 660.0,
         "z": 0.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false
       },
       {
-        "x": 255.0,
-        "y": 740.0,
+        "x": 315.0,
+        "y": 660.0,
         "z": 0.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false
       },
       {
-        "x": 255.0,
-        "y": 780.0,
+        "x": 315.0,
+        "y": 700.0,
         "z": 0.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false
       },
       {
-        "x": 215.0,
-        "y": 780.0,
+        "x": 275.0,
+        "y": 700.0,
         "z": 0.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false
       }
-    ]
+    ],
+    "pos_x": 295.0,
+    "pos_y": 680.0
   }
 }

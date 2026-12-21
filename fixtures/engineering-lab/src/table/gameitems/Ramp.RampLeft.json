@@ -1,9 +1,9 @@
 {
   "Ramp": {
     "height_bottom": 0.0,
-    "height_top": 70.0,
-    "width_bottom": 75.0,
-    "width_top": 65.0,
+    "height_top": 0.0,
+    "width_bottom": 72.0,
+    "width_top": 64.0,
     "material": "MatMetal",
     "is_timer_enabled": false,
     "timer_interval": 0,
@@ -32,51 +32,46 @@
     "overwrite_physics": null,
     "drag_points": [
       {
-        "x": 225.0,
+        "x": 230.0,
         "y": 1020.0,
         "z": 0.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false
       },
       {
         "x": 195.0,
-        "y": 780.0,
-        "z": 0.0,
-        "smooth": true,
-        "is_slingshot": null,
-        "has_auto_texture": true,
-        "tex_coord": 0.0,
-        "is_locked": false
-      },
-      {
-        "x": 190.0,
-        "y": 520.0,
-        "z": 0.0,
-        "smooth": true,
-        "is_slingshot": null,
-        "has_auto_texture": true,
-        "tex_coord": 0.0,
-        "is_locked": false
-      },
-      {
-        "x": 130.0,
         "y": 760.0,
-        "z": 0.0,
+        "z": 65.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false
       },
       {
-        "x": 145.0,
-        "y": 1460.0,
+        "x": 200.0,
+        "y": 480.0,
+        "z": 80.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 105.0,
+        "y": 720.0,
+        "z": 55.0,
+        "smooth": true,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 126.0,
+        "y": 1450.0,
         "z": 0.0,
         "smooth": true,
-        "is_slingshot": null,
         "has_auto_texture": true,
         "tex_coord": 0.0,
         "is_locked": false

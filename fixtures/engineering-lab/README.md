@@ -27,6 +27,15 @@ Original, buildable VPX 1072 fixture for collaborative pipeline, compatibility, 
 2. **Visual & backglass polish:** Playfield uses a minimal 256x512 generated blueprint grid PNG without insert decals, custom primitives, apron graphics, or backglass artwork.
 3. **Gameplay depth:** Multi-ball, timed skill-shot window, high-score persistence, and cabinet/DOF outputs are out of scope for the v0.1.0 baseline.
 
+## Local validation
+
+From the repository root:
+
+```powershell
+python scripts\pipeline.py validate --project fixtures\engineering-lab
+python -m unittest tests\test_engineering_lab.py -v
+```
+
 ## Related documents
 
 - [Source & rights inventory](CREDITS.md)

@@ -38,23 +38,33 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def safe_relative(raw, label):
+def safe_relative(raw, label, base=ROOT):
     path = Path(raw)
     require(not path.is_absolute() and ".." not in path.parts,
             f"{label} must stay inside the project")
-    result = ROOT / path
-    current = ROOT
+    result = base / path
+    current = base
     for part in path.parts:
         current /= part
         regular_path(current)
-    require(result.resolve().is_relative_to(ROOT.resolve()),
+    require(result.resolve().is_relative_to(base.resolve()),
             f"{label} must stay inside the project")
     return result
 
 
-def inspect_project():
-    regular_path(MANIFEST)
-    data = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
+def resolve_project_root(project="."):
+    if project == ".":
+        return ROOT
+    project_root = safe_relative(project, "Project directory", ROOT)
+    regular_path(project_root)
+    require(project_root.is_dir(), f"Project directory does not exist: {project}")
+    return project_root
+
+
+def inspect_project(project_root=ROOT):
+    manifest = project_root / "vpx-project.toml"
+    regular_path(manifest)
+    data = tomllib.loads(manifest.read_text(encoding="utf-8"))
     local_pin = json.loads(LOCAL_PIN.read_bytes())
     require(data["project"]["schema_version"] == 1, "Unsupported project manifest")
     require(data["source"]["format"] == "vpxtool", "Source format must be vpxtool")
@@ -65,8 +75,8 @@ def inspect_project():
     filename = data["build"]["filename"]
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]*\.vpx", filename) is not None,
             "Build filename must be a simple .vpx filename")
-    source = safe_relative(data["source"]["directory"], "Source directory")
-    build = safe_relative(data["build"]["directory"], "Build directory")
+    source = safe_relative(data["source"]["directory"], "Source directory", project_root)
+    build = safe_relative(data["build"]["directory"], "Build directory", project_root)
     require(source != build and source not in build.parents and build not in source.parents,
             "Source and build directories must be distinct")
     return data, source, build, filename
@@ -246,7 +256,7 @@ def report_failure_summary(report_path):
     return "\n".join(lines)
 
 
-def run_review(action, data, paths):
+def run_review(action, data, paths, project_root=ROOT):
     _, _, binary, vpxtool, _ = paths
     with tempfile.TemporaryDirectory(prefix="vpx-table-report-") as directory:
         json_path = Path(directory) / "report.json"
@@ -254,7 +264,7 @@ def run_review(action, data, paths):
         result = subprocess.run(
             [
                 str(binary), "--table-review", action,
-                "--project", str(ROOT),
+                "--project", str(project_root),
                 "--vpxtool", str(vpxtool),
                 "--target", data["toolchain"]["vpx_target"],
                 "--json", str(json_path),
@@ -285,7 +295,7 @@ def run_review(action, data, paths):
     return 0
 
 
-def extract_table(table, source):
+def extract_table(table, source, project_root=ROOT):
     require(table is not None and table.is_file(), "Supply an existing --table VPX file")
     regular_path(table)
     require(not os.path.lexists(source), "Refusing to overwrite an existing source destination")
@@ -297,11 +307,12 @@ def extract_table(table, source):
         inventory(pending)
         require(not os.path.lexists(source), "Source appeared during extraction")
         pending.rename(source)
-    print(f"Extracted into {source.relative_to(ROOT)}. Review rights and changes before committing.")
+    print(f"Extracted into {source.relative_to(project_root)}. Review rights and changes before committing.")
 
 
-def run_action(action, table=None):
-    data, source, build, _ = inspect_project()
+def run_action(action, table=None, project="."):
+    project_root = resolve_project_root(project)
+    data, source, build, _ = inspect_project(project_root)
     populated = os.path.lexists(source)
 
     if action == "validate":
@@ -315,7 +326,7 @@ def run_action(action, table=None):
         require(not populated, "Refusing to overwrite an existing source destination")
         paths = trusted_paths()
         verify_trusted_tools(paths)
-        extract_table(table, source)
+        extract_table(table, source, project_root)
         return 0
 
     if action == "smoke":
@@ -327,14 +338,14 @@ def run_action(action, table=None):
         with tempfile.TemporaryDirectory(prefix="vpx-table-fixture-") as directory:
             generated = Path(directory) / "generated.vpx"
             run_tool(vpxtool, "new", generated)
-            extract_table(generated, source)
-        data, source, build, _ = inspect_project()
+            extract_table(generated, source, project_root)
+        data, source, build, _ = inspect_project(project_root)
         inventory(source)
         require(not os.path.lexists(build), "Generated smoke found an unexpected build destination")
-        code = run_review("build", data, paths)
+        code = run_review("build", data, paths, project_root)
         if code:
             return code
-        code = run_review("check", data, paths)
+        code = run_review("check", data, paths, project_root)
         if code:
             return code
         print("Generated bootstrap smoke passed; this is not a real table review.")
@@ -346,15 +357,16 @@ def run_action(action, table=None):
     verify_trusted_tools(paths)
     if action == "build":
         require(not os.path.lexists(build), "Build destination already exists; move it before rebuilding")
-    return run_review(action, data, paths)
+    return run_review(action, data, paths, project_root)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["validate", "extract", "build", "check", "smoke"])
     parser.add_argument("--table", type=Path)
+    parser.add_argument("--project", default=".", help="Relative project directory (default: repository root)")
     args = parser.parse_args()
-    return run_action(args.action, args.table)
+    return run_action(args.action, args.table, args.project)
 
 
 if __name__ == "__main__":

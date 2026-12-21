@@ -171,6 +171,32 @@ class EngineeringLabTests(unittest.TestCase):
         for forbidden in ("CreateObject", "VPinMAME", "Controller", "SaveValue", "LoadValue"):
             self.assertNotIn(forbidden, script_text)
 
+        # Verify playfield geometry clearances for a 50-VPU ball and shooter/drain alignment
+        items_dir = LAB_SOURCE / "gameitems"
+        self.assertIn("Wall.WallShooterBottom.json", names)
+        self.assertIn("Wall.WallDrainBackstop.json", names)
+        left_inlane_x = max(p["x"] for p in json.loads((items_dir / "Wall.WallLeftInlane.json").read_bytes())["Wall"]["drag_points"][:2])
+        left_sling_x = min(p["x"] for p in json.loads((items_dir / "Wall.LeftSlingshot.json").read_bytes())["Wall"]["drag_points"])
+        self.assertGreaterEqual(left_sling_x - left_inlane_x, 60.0)
+        right_inlane_x = min(p["x"] for p in json.loads((items_dir / "Wall.WallRightInlane.json").read_bytes())["Wall"]["drag_points"][:2])
+        right_sling_x = max(p["x"] for p in json.loads((items_dir / "Wall.RightSlingshot.json").read_bytes())["Wall"]["drag_points"])
+        self.assertGreaterEqual(right_inlane_x - right_sling_x, 60.0)
+
+        ball_release = json.loads((items_dir / "Kicker.BallRelease.json").read_bytes())["Kicker"]
+        plunger = json.loads((items_dir / "Plunger.Plunger1.json").read_bytes())["Plunger"]
+        self.assertLess(ball_release["center"]["y"], plunger["center"]["y"])
+        drain = json.loads((items_dir / "Kicker.Drain.json").read_bytes())["Kicker"]
+        self.assertGreaterEqual(drain["radius"], 60.0)
+
+        ramp = json.loads((items_dir / "Ramp.RampLeft.json").read_bytes())["Ramp"]
+        self.assertEqual(ramp["height_bottom"], 0.0)
+        self.assertEqual(ramp["height_top"], 0.0)
+        self.assertEqual(ramp["drag_points"][0]["z"], 0.0)
+        self.assertEqual(ramp["drag_points"][-1]["z"], 0.0)
+        self.assertGreater(max(p["z"] for p in ramp["drag_points"]), 50.0)
+
+        self.assertEqual(pipeline.run_action("validate", project="fixtures/engineering-lab"), 0)
+
     def test_release_policy_and_documentation_contracts(self):
         settings = json.loads(pipeline.LOCAL_PIN.read_bytes())
         release_wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")

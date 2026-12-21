@@ -61,7 +61,7 @@ Sub StartNewGame()
     SetGI True
     UpdateHUD
     BallRelease.CreateBall
-    BallRelease.Kick 0, 1
+    BallRelease.Kick 180, 2
 End Sub
 
 Sub Table1_Init()
@@ -188,6 +188,7 @@ Sub TriggerRampReturn_Hit()
     RampLit = True
     InsertRampLit.State = 1
     FlasherRamp.Visible = True
+    FlasherTimer.Enabled = False
     FlasherTimer.Enabled = True
     AddScore ScoreRamp
 End Sub
@@ -202,6 +203,7 @@ Sub KickerScoop_Hit()
         AddScore ScoreScoopBase
     End If
     FlasherScoop.Visible = True
+    FlasherTimer.Enabled = False
     FlasherTimer.Enabled = True
     ScoopTimer.Enabled = True
 End Sub
@@ -225,7 +227,7 @@ Sub Drain_Hit()
         InsertShootAgain.State = 1
         UpdateHUD
         BallRelease.CreateBall
-        BallRelease.Kick 0, 1
+        BallRelease.Kick 180, 2
     Else
         GameActive = False
         UpdateHUD

@@ -33,8 +33,8 @@
     "overwrite_physics": null,
     "drag_points": [
       {
-        "x": 715.0,
-        "y": 1550.0,
+        "x": 696.0,
+        "y": 1560.0,
         "z": 0.0,
         "smooth": false,
         "is_slingshot": null,
@@ -43,8 +43,8 @@
         "is_locked": false
       },
       {
-        "x": 715.0,
-        "y": 1745.0,
+        "x": 696.0,
+        "y": 1740.0,
         "z": 0.0,
         "smooth": false,
         "is_slingshot": null,
@@ -54,7 +54,7 @@
       },
       {
         "x": 615.0,
-        "y": 1745.0,
+        "y": 1740.0,
         "z": 0.0,
         "smooth": false,
         "is_slingshot": true,

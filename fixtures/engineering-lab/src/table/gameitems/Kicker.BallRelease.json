@@ -2,7 +2,7 @@
   "Kicker": {
     "center": {
       "x": 895.0,
-      "y": 2045.0
+      "y": 1940.0
     },
     "radius": 25.0,
     "is_timer_enabled": false,
@@ -15,7 +15,7 @@
     "scatter": 0.0,
     "hit_accuracy": 0.7,
     "hit_height": null,
-    "orientation": 0.0,
+    "orientation": 180.0,
     "fall_through": false,
     "legacy_mode": true
   }
