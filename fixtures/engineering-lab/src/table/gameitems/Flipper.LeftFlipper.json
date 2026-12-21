@@ -1,0 +1,42 @@
+{
+  "Flipper": {
+    "center": {
+      "x": 305.0,
+      "y": 1875.0
+    },
+    "base_radius": 21.5,
+    "end_radius": 13.0,
+    "flipper_radius_max": 130.0,
+    "return": 0.058,
+    "start_angle": 121.0,
+    "end_angle": 70.0,
+    "override_physics": 0,
+    "mass": 1.0,
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "surface": "",
+    "material": "MatMetal",
+    "name": "LeftFlipper",
+    "rubber_material": "MatRubber",
+    "rubber_thickness_int": 0,
+    "rubber_thickness": null,
+    "rubber_height_int": 0,
+    "rubber_height": null,
+    "rubber_width_int": 0,
+    "rubber_width": null,
+    "strength": 2200.0,
+    "elasticity": 0.8,
+    "elasticity_falloff": 0.43,
+    "friction": 0.6,
+    "ramp_up": 3.0,
+    "scatter": null,
+    "torque_damping": null,
+    "torque_damping_angle": null,
+    "flipper_radius_min": 0.0,
+    "is_visible": true,
+    "is_enabled": true,
+    "height": 50.0,
+    "image": null,
+    "is_reflection_enabled": null
+  }
+}

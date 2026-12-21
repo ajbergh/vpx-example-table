@@ -1,0 +1,22 @@
+{
+  "Kicker": {
+    "center": {
+      "x": 235.0,
+      "y": 760.0
+    },
+    "radius": 25.0,
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "material": "MatMetal",
+    "surface": "",
+    "is_enabled": true,
+    "name": "KickerScoop",
+    "kicker_type": "hole",
+    "scatter": 2.0,
+    "hit_accuracy": 0.7,
+    "hit_height": null,
+    "orientation": 150.0,
+    "fall_through": false,
+    "legacy_mode": true
+  }
+}

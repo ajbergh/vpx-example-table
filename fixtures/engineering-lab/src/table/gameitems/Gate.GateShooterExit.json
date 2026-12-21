@@ -1,0 +1,28 @@
+{
+  "Gate": {
+    "center": {
+      "x": 895.0,
+      "y": 420.0
+    },
+    "length": 55.0,
+    "height": 60.0,
+    "rotation": 0.0,
+    "material": "",
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "show_bracket": true,
+    "is_collidable": true,
+    "surface": "",
+    "elasticity": 0.3,
+    "angle_max": 1.5707964,
+    "angle_min": 0.0,
+    "friction": 0.02,
+    "damping": null,
+    "gravity_factor": null,
+    "is_visible": true,
+    "name": "GateShooterExit",
+    "two_way": false,
+    "is_reflection_enabled": null,
+    "gate_type": null
+  }
+}

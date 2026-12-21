@@ -1,0 +1,38 @@
+[
+  {
+    "name": "GILights",
+    "items": [
+      "GIUpperLeft",
+      "GIUpperRight",
+      "GIMidLeft",
+      "GIMidRight",
+      "GILowerLeft",
+      "GILowerRight"
+    ],
+    "fire_events": false,
+    "stop_single_events": false,
+    "group_elements": false
+  },
+  {
+    "name": "LabTargets",
+    "items": [
+      "TargetLab1",
+      "TargetLab2",
+      "TargetLab3"
+    ],
+    "fire_events": false,
+    "stop_single_events": false,
+    "group_elements": false
+  },
+  {
+    "name": "LabBumpers",
+    "items": [
+      "BumperTopLeft",
+      "BumperTopRight",
+      "BumperBottom"
+    ],
+    "fire_events": false,
+    "stop_single_events": false,
+    "group_elements": false
+  }
+]

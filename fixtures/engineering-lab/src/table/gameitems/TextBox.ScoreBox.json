@@ -1,0 +1,28 @@
+{
+  "TextBox": {
+    "ver1": {
+      "x": 24.0,
+      "y": 24.0
+    },
+    "ver2": {
+      "x": 320.0,
+      "y": 110.0
+    },
+    "back_color": "#000000",
+    "font_color": "#ffffff",
+    "intensity_scale": 1.0,
+    "text": "ENGINEERING LAB\nREADY",
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "name": "ScoreBox",
+    "align": "left",
+    "is_transparent": false,
+    "is_dmd": null,
+    "font": {
+      "style": [],
+      "weight": 0,
+      "size": 1400,
+      "name": "Arial"
+    }
+  }
+}

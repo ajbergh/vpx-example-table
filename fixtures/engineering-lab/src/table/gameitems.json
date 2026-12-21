@@ -1,0 +1,186 @@
+[
+  {
+    "file_name": "Wall.WallLeftOuter.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallRightOuter.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallTopArch.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallShooterDivider.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallBottomApronLeft.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallBottomApronRight.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallLeftInlane.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.WallRightInlane.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.LeftSlingshot.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Wall.RightSlingshot.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Ramp.RampLeft.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Trigger.TriggerShooterLane.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Trigger.TriggerRampReturn.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Flasher.FlasherRamp.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Flasher.FlasherScoop.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Flipper.LeftFlipper.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Flipper.RightFlipper.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Bumper.BumperTopLeft.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Bumper.BumperTopRight.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Bumper.BumperBottom.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Kicker.Drain.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Kicker.BallRelease.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Kicker.KickerScoop.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Plunger.Plunger1.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Spinner.SpinnerMain.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Gate.GateShooterExit.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Gate.GateLeftOrbit.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "HitTarget.TargetLab1.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "HitTarget.TargetLab2.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "HitTarget.TargetLab3.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.GIUpperLeft.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.GIUpperRight.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.GIMidLeft.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.GIMidRight.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.GILowerLeft.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.GILowerRight.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertBumperBonus.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertRampLit.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertScoopLit.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertTarget1.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertTarget2.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertTarget3.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Light.InsertShootAgain.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Timer.ScoopTimer.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "Timer.FlasherTimer.json",
+    "is_locked": false
+  },
+  {
+    "file_name": "TextBox.ScoreBox.json",
+    "is_locked": false
+  }
+]

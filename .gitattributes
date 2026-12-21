@@ -7,3 +7,4 @@ scripts/*.ps1 text eol=lf
 scripts/*.json text eol=lf
 src/table/** -text
 fixtures/generated-1080/src/table/** -text
+fixtures/engineering-lab/src/table/** -text

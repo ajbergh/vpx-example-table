@@ -1,0 +1,76 @@
+{
+  "Flasher": {
+    "height": 55.0,
+    "rot_x": 0.0,
+    "rot_y": 0.0,
+    "rot_z": 0.0,
+    "color": "#3cff78",
+    "is_timer_enabled": false,
+    "timer_interval": 0,
+    "name": "FlasherScoop",
+    "image_a": "",
+    "image_b": "",
+    "alpha": 100,
+    "modulate_vs_add": 0.9,
+    "is_visible": false,
+    "add_blend": "none",
+    "render_mode": null,
+    "render_style": null,
+    "glass_roughness": null,
+    "glass_ambient": null,
+    "glass_pad_top": null,
+    "glass_pad_bottom": null,
+    "glass_pad_left": null,
+    "glass_pad_right": null,
+    "image_src_link": null,
+    "display_texture": false,
+    "depth_bias": 0.0,
+    "image_alignment": "wrap",
+    "filter": "overlay",
+    "filter_amount": 100,
+    "light_map": null,
+    "backglass": null,
+    "drag_points": [
+      {
+        "x": 215.0,
+        "y": 740.0,
+        "z": 0.0,
+        "smooth": true,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 255.0,
+        "y": 740.0,
+        "z": 0.0,
+        "smooth": true,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 255.0,
+        "y": 780.0,
+        "z": 0.0,
+        "smooth": true,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      },
+      {
+        "x": 215.0,
+        "y": 780.0,
+        "z": 0.0,
+        "smooth": true,
+        "is_slingshot": null,
+        "has_auto_texture": true,
+        "tex_coord": 0.0,
+        "is_locked": false
+      }
+    ]
+  }
+}
