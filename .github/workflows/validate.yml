@@ -84,9 +84,9 @@ jobs:
     name: table-review
     needs: declared-scope
     if: github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000'
-    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@0a12ab0352c8eb27b233997a117214da40af8977
+    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@a1e36d9a12bc4d2f1444ef88740daeef891dc1e4
     with:
-      project-path: .
+      project-path: fixtures/engineering-lab
       target: "10.9"
       profile-id: windows-7328
       player-build: 7328
