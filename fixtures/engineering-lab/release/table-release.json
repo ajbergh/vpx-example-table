@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0",
+  "credits": [
+    {
+      "name": "VPX Example Table Contributors",
+      "role": "Table author and generated assets",
+      "attribution": "Original Engineering Lab 1072 fixture, Python-synthesized PCM WAV sounds, and generated PlayfieldLabGrid PNG"
+    }
+  ],
+  "rights": {
+    "license": "CC0-1.0 / Original test fixture (see CREDITS.md)",
+    "redistribution_authorized": true,
+    "third_party_cleared": true,
+    "roms_excluded": true,
+    "authorization_reference": "Original generated fixture in ajbergh/vpx-example-table (no third-party media or ROMs)"
+  },
+  "dependencies": [
+    {
+      "name": "Visual Pinball X 10.9",
+      "kind": "player",
+      "version_or_constraint": ">=10.9.0-7328",
+      "optional": false,
+      "note": "Explicit desktop target profile; verify manually on target hardware before certifying gameplay"
+    }
+  ],
+  "manual_evidence": [],
+  "known_limitations": [
+    "No manual Visual Pinball X runtime launch or gameplay test has been executed yet (see PLAYTEST.md).",
+    "Physics, ramp elevation velocity, slingshot rebound, and scoop kick angle remain uncalibrated until manual playtesting.",
+    "Static CI does not execute table scripts or certify desktop, cabinet, DOF, or VR behavior."
+  ],
+  "allowlisted_docs": [
+    "CREDITS.md",
+    "DISTRIBUTION.md",
+    "CHANGELOG.md",
+    "PLAYTEST.md"
+  ]
+}
