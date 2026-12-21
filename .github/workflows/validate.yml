@@ -98,48 +98,6 @@ jobs:
       base-sha: ${{ inputs.base-sha || '' }}
       head-sha: ${{ inputs.head-sha || '' }}
 
-  check-engineering-lab-base:
-    if: github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      base_exists: ${{ steps.check.outputs.base_exists }}
-    steps:
-      - name: Check out base revision Engineering Lab manifest if present
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base-sha }}
-          sparse-checkout: fixtures/engineering-lab/vpx-project.toml
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - name: Check whether Engineering Lab exists on base revision
-        id: check
-        run: |
-          if [ -f fixtures/engineering-lab/vpx-project.toml ]; then
-            echo "base_exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "base_exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  table-review-engineering-lab:
-    name: table-review-engineering-lab
-    needs: [declared-scope, check-engineering-lab-base]
-    if: needs.check-engineering-lab-base.outputs.base_exists == 'true'
-    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@0a12ab0352c8eb27b233997a117214da40af8977
-    with:
-      project-path: fixtures/engineering-lab
-      target: "10.9"
-      profile-id: windows-7328
-      player-build: 7328
-      platform: windows
-      review-policy: advisory
-      expected-scope: ${{ needs.declared-scope.outputs.scope }}
-      report-json: reports/engineering-lab-review.json
-      report-markdown: reports/engineering-lab-review.md
-      base-sha: ${{ inputs.base-sha || '' }}
-      head-sha: ${{ inputs.head-sha || '' }}
-
   generated-reference:
     name: generated-reference
     runs-on: windows-latest

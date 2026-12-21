@@ -299,6 +299,8 @@ class EngineeringLabTests(unittest.TestCase):
             provenance_path = proj / "build" / "provenance.json"
             provenance = json.loads(provenance_path.read_bytes())
             evidence = provenance["evidence"]
+            # Pinned P1 (e0ff076) only inspects <project>/.git, so subdirectory projects emit git_revision=None.
+            self.assertIsNone(evidence["git_revision"])
             candidate_vpx = proj / evidence["output_path"]
             output_sha = evidence["output"]["sha256"]
 
