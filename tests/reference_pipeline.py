@@ -118,7 +118,7 @@ def check_sidecar(engine, engine_root, vpxtool, table, directory):
     table = deployed_table
     env = {key: value for key, value in os.environ.items() if not key.startswith("VPX")}
     env["VPX_TABLES_ROOT"] = str(table.parent)
-    env["VPX_PROJECTS_ROOT"] = str(directory)
+    env["VPX_PROJECTS_ROOT"] = str(directory / "base")
     env["VPXTOOL_PATH"] = str(vpxtool)
     env["VPX_TOOL_PROFILES"] = "project"
     env["VPX_SCRIPT_ROOTS"] = json.dumps({"app": str(application), "preferences": str(preferences)})
@@ -131,7 +131,7 @@ def check_sidecar(engine, engine_root, vpxtool, table, directory):
     smoke = load_trusted_helper(engine_root / "tests" / "smoke.py")
     client = smoke.Client(str(engine), env)
     deployment_request = {
-        "path": "base", "deployed_table": table.name, "profile": request["profiles"][0],
+        "path": PROJECT_PATH, "deployed_table": table.name, "profile": request["profiles"][0],
     }
     snapshots, deployments, scripts = [], [], []
     sidecar = table.with_suffix(".vbs")
