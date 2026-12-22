@@ -63,6 +63,27 @@ class PipelineTests(unittest.TestCase):
         )
         self.assertIn(f'target: "{settings["target"]}"', workflow)
 
+    def test_generated_reference_installs_the_consumer_pinned_bundle(self):
+        settings = json.loads(pipeline.LOCAL_PIN.read_bytes())
+        workflow = (pipeline.ROOT / ".github" / "workflows" / "validate.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            "ref: 4d92c60accdd2e59f4660f92ac3c77131866156c",
+            workflow,
+        )
+        self.assertIn(
+            "$consumer.workflow_revision -ne $starter.workflow_revision",
+            workflow,
+        )
+        self.assertIn(
+            "$consumer.release_workflow_revision -ne $starter.release_workflow_revision",
+            workflow,
+        )
+        self.assertIn(f"workflow-$($consumer.workflow_revision)", workflow)
+        self.assertNotIn("workflow-0a12ab0352c8eb27b233997a117214da40af8977", workflow)
+        self.assertEqual(settings["workflow_revision"], settings["release_workflow_revision"])
+
     def test_approved_scope_is_bound_to_exact_event_revisions(self):
         workflow = (pipeline.ROOT / ".github" / "workflows" / "validate.yml").read_text(
             encoding="utf-8"
