@@ -282,6 +282,7 @@ class EngineeringLabTests(unittest.TestCase):
                 [
                     str(engine_bin), "--table-review", "build",
                     "--project", str(proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--checkout", str(repo), "--revision", commit_sha,
                     "--json", str(build_json), "--markdown", str(build_md),
                 ],
                 capture_output=True, text=True, timeout=300,
@@ -296,6 +297,7 @@ class EngineeringLabTests(unittest.TestCase):
                 [
                     str(engine_bin), "--table-review", "check",
                     "--project", str(proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--checkout", str(repo), "--revision", commit_sha,
                     "--json", str(check_json), "--markdown", str(check_md),
                 ],
                 capture_output=True, text=True, timeout=300,
