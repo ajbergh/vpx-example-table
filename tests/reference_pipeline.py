@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+PROJECT_PATH = "generated/example"
 sys.path.insert(0, str(ROOT))
 from scripts import pipeline
 
@@ -40,7 +41,9 @@ def git(project, *args):
     return result.stdout.decode().strip()
 
 
-def copy_project(source, destination, template, candidate, game_data=None):
+def copy_project(source, checkout, template, candidate, game_data=None):
+    checkout.mkdir(parents=True)
+    destination = checkout / PROJECT_PATH
     destination.mkdir(parents=True)
     shutil.copyfile(source / "vpx-project.toml", destination / "vpx-project.toml")
     shutil.copytree(source / "src" / "table", destination / "src" / "table")
@@ -48,12 +51,12 @@ def copy_project(source, destination, template, candidate, game_data=None):
         (destination / "src" / "table" / "gamedata.json").write_bytes(game_data)
     if candidate:
         (destination / "fixture-note.txt").write_text("Generated candidate\n", encoding="utf-8")
-    git(destination, "init", "--quiet", f"--template={template}")
-    git(destination, "add", ".")
-    git(destination, "-c", "user.name=Generated fixture", "-c",
+    git(checkout, "init", "--quiet", f"--template={template}")
+    git(checkout, "add", ".")
+    git(checkout, "-c", "user.name=Generated fixture", "-c",
         "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
         "-c", f"core.hooksPath={template}", "commit", "--quiet", "-m", "Generated fixture")
-    return git(destination, "rev-parse", "HEAD")
+    return git(checkout, "rev-parse", "HEAD")
 
 
 def load_trusted_helper(path):
@@ -64,10 +67,15 @@ def load_trusted_helper(path):
     return module
 
 
-def review_project(engine, vpxtool, base, candidate, target, profile, directory, scope=()):
+def review_project(
+    engine, vpxtool, base, candidate, target, profile, directory,
+    base_checkout, base_revision, candidate_checkout, candidate_revision, scope=(),
+):
     json_path, markdown_path = directory / "review.json", directory / "review.md"
     args = [
         engine, "--table-review", "compare", "--base", base, "--candidate", candidate,
+        "--base-checkout", base_checkout, "--base-revision", base_revision,
+        "--candidate-checkout", candidate_checkout, "--candidate-revision", candidate_revision,
         "--vpxtool", vpxtool, "--target", target, "--profile-id", profile["id"],
         "--player-build", profile["player_build"], "--platform", profile["platform"],
         "--json", json_path, "--markdown", markdown_path,
@@ -84,10 +92,11 @@ def review_project(engine, vpxtool, base, candidate, target, profile, directory,
     return report
 
 
-def check_project(engine, vpxtool, project, target, directory, label, expected):
+def check_project(engine, vpxtool, project, target, directory, label, expected, checkout, revision):
     report_path = directory / f"{label}.json"
     result = command([
         engine, "--table-review", "check", "--project", project, "--vpxtool", vpxtool,
+        "--checkout", checkout, "--revision", revision,
         "--target", target, "--json", report_path, "--markdown", directory / f"{label}.md",
     ])
     require(report_path.is_file(), f"Check failed without report: {result.stderr.decode(errors='replace')}")
@@ -202,33 +211,46 @@ def main():
         ):
             directory = root / label
             directory.mkdir()
-            base, candidate = directory / "base", directory / "candidate"
-            base_revision = copy_project(source, base, template, False)
-            candidate_revision = copy_project(source, candidate, template, True)
-            helper.verify_checkout(base, base_revision, ".")
+            base_checkout, candidate_checkout = directory / "base", directory / "candidate"
+            base_revision = copy_project(source, base_checkout, template, False)
+            candidate_revision = copy_project(source, candidate_checkout, template, True)
+            base, candidate = base_checkout / PROJECT_PATH, candidate_checkout / PROJECT_PATH
+            helper.verify_checkout(base_checkout, base_revision, PROJECT_PATH)
+            helper.verify_checkout(candidate_checkout, candidate_revision, PROJECT_PATH)
             try:
-                helper.verify_checkout(base, "0" * 40, ".")
+                helper.verify_checkout(base_checkout, "0" * 40, PROJECT_PATH)
             except helper.ValidationError as error:
                 require("stale source checkout" in str(error), f"Unexpected wrong-base failure: {error}")
             else:
                 raise AssertionError("Wrong base was accepted")
-            report = review_project(engine, vpxtool, base, candidate, target, profile, directory)
+            report = review_project(
+                engine, vpxtool, base, candidate, target, profile, directory,
+                base_checkout, base_revision, candidate_checkout, candidate_revision,
+            )
             require(report["base"]["revision"] == base_revision and
                     report["candidate"]["revision"] == candidate_revision, "Wrong receipt revisions")
             require(not report["setting_changes"], "Documentation-only control invented a setting change")
-            for project, key in ((base, "base"), (candidate, "candidate")):
+            for project, key, checkout, revision in (
+                (base, "base", base_checkout, base_revision),
+                (candidate, "candidate", candidate_checkout, candidate_revision),
+            ):
                 receipt = json.loads((project / "build" / "provenance.json").read_bytes())
                 evidence = receipt["evidence"]
                 require(receipt["schema_version"] == 2 and receipt["producer"] == "vpx-mcp",
                         "Unexpected receipt producer")
+                require(evidence["project_path"] == PROJECT_PATH,
+                        "Receipt did not preserve the nested project path")
                 require(evidence["verification"]["native_vpx_format"] == layout,
                         "Unexpected native layout")
                 output = project / evidence["output_path"]
                 require(evidence["output"]["sha256"] == report[key]["output_sha256"] == digest(output),
                         "Output identity differs from receipt")
-                check_project(engine, vpxtool, project, target, directory, f"{key}-check", "verified")
+                check_project(
+                    engine, vpxtool, project, target, directory, f"{key}-check", "verified",
+                    checkout, revision,
+                )
             revisions = helper.Revisions("pull_request", base_revision, candidate_revision, None,
-                                         "generated/example", "generated/example", False, "refs/pull/1/merge")
+                                         PROJECT_PATH, PROJECT_PATH, False, "refs/pull/1/merge")
             safe = helper.sanitize_report(report, revisions, pins, target, profile, "advisory", digest(engine))
             encoded = json.dumps(safe)
             require(str(root) not in encoded and "fixture-note.txt" not in encoded,
@@ -239,11 +261,20 @@ def main():
             data = candidate / "src" / "table" / "gamedata.json"
             original = data.read_bytes()
             data.write_bytes(original + b" ")
-            check_project(engine, vpxtool, candidate, target, directory, "stale", "stale_build")
+            check_project(
+                engine, vpxtool, candidate, target, directory, "stale", "stale_build",
+                candidate_checkout, candidate_revision,
+            )
             data.write_bytes(b"{invalid")
-            check_project(engine, vpxtool, candidate, target, directory, "invalid", "invalid_source")
+            check_project(
+                engine, vpxtool, candidate, target, directory, "invalid", "invalid_source",
+                candidate_checkout, candidate_revision,
+            )
             data.write_bytes(original)
-            check_project(engine, vpxtool, candidate, target, directory, "restored", "verified")
+            check_project(
+                engine, vpxtool, candidate, target, directory, "restored", "verified",
+                candidate_checkout, candidate_revision,
+            )
             if label == "1072":
                 check_sidecar(engine, engine_root, vpxtool, base / "build" / "Example Table.vpx", directory)
             print(f"PASS: generated {label} builds, receipts, sanitized review and negative controls "
@@ -253,13 +284,17 @@ def main():
         baseline = (modern / "gamedata.json").read_bytes()
         before, after = b'"friction": 0.075', b'"friction": 0.120'
         require(baseline.count(before) == 1, "The generated friction control is ambiguous")
-        base, candidate = scope_dir / "base", scope_dir / "candidate"
-        copy_project(ROOT, base, template, False, baseline)
-        copy_project(ROOT, candidate, template, True, baseline.replace(before, after, 1))
+        base_checkout, candidate_checkout = scope_dir / "base", scope_dir / "candidate"
+        base_revision = copy_project(ROOT, base_checkout, template, False, baseline)
+        candidate_revision = copy_project(
+            ROOT, candidate_checkout, template, True, baseline.replace(before, after, 1)
+        )
+        base, candidate = base_checkout / PROJECT_PATH, candidate_checkout / PROJECT_PATH
         report = review_project(
             engine, vpxtool, base, candidate, "10.9",
             {"id": "windows-7328", "player_build": 7328, "platform": "windows"},
-            scope_dir, ("setting:friction",),
+            scope_dir, base_checkout, base_revision, candidate_checkout, candidate_revision,
+            ("setting:friction",),
         )
         friction = [change for change in report["setting_changes"] if change["field"] == "friction"]
         require(len(friction) == 1 and friction[0]["classification"] == "in_scope" and
