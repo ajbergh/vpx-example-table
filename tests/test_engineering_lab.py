@@ -199,6 +199,12 @@ class EngineeringLabTests(unittest.TestCase):
 
     def test_release_policy_and_documentation_contracts(self):
         settings = json.loads(pipeline.LOCAL_PIN.read_bytes())
+        validate_wf = (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8")
+        self.assertIn(
+            f"ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@{settings['workflow_revision']}",
+            validate_wf,
+        )
+        self.assertIn("project-path: fixtures/engineering-lab", validate_wf)
         release_wf = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn(
             f"ajbergh/vpx-mcp/.github/workflows/vpx-table-release.yml@{settings['release_workflow_revision']}",
@@ -276,6 +282,7 @@ class EngineeringLabTests(unittest.TestCase):
                 [
                     str(engine_bin), "--table-review", "build",
                     "--project", str(proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--checkout", str(repo), "--revision", commit_sha,
                     "--json", str(build_json), "--markdown", str(build_md),
                 ],
                 capture_output=True, text=True, timeout=300,
@@ -290,6 +297,7 @@ class EngineeringLabTests(unittest.TestCase):
                 [
                     str(engine_bin), "--table-review", "check",
                     "--project", str(proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--checkout", str(repo), "--revision", commit_sha,
                     "--json", str(check_json), "--markdown", str(check_md),
                 ],
                 capture_output=True, text=True, timeout=300,
@@ -299,8 +307,9 @@ class EngineeringLabTests(unittest.TestCase):
             provenance_path = proj / "build" / "provenance.json"
             provenance = json.loads(provenance_path.read_bytes())
             evidence = provenance["evidence"]
-            # Pinned P1 (e0ff076) only inspects <project>/.git, so subdirectory projects emit git_revision=None.
-            self.assertIsNone(evidence["git_revision"])
+            self.assertEqual(evidence["repository_sha"], commit_sha)
+            self.assertEqual(evidence["project_path"], "fixtures/engineering-lab")
+            self.assertEqual(evidence["git_revision"], commit_sha)
             candidate_vpx = proj / evidence["output_path"]
             output_sha = evidence["output"]["sha256"]
 

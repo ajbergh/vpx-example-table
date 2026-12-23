@@ -84,9 +84,9 @@ jobs:
     name: table-review
     needs: declared-scope
     if: github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000'
-    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@0a12ab0352c8eb27b233997a117214da40af8977
+    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@d964c7e9680fbbde46d28e7ae149760256609f4d
     with:
-      project-path: .
+      project-path: fixtures/engineering-lab
       target: "10.9"
       profile-id: windows-7328
       player-build: 7328
@@ -113,7 +113,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: ajbergh/vpx-table-template
-          ref: 2ef5931ff8076ca0c6f5f2e7480d827a0668fbae
+          ref: 2afa35e63b1dcd10aa1b09f60cb91bac581b2893
           path: _trusted-starter
           persist-credentials: false
       - name: Set up Python
@@ -138,7 +138,16 @@ jobs:
       - name: Exercise trusted candidate policy and synthetic package
         shell: pwsh
         run: |
-          $trusted = Join-Path $env:LOCALAPPDATA 'VPXTableTools\workflow-0a12ab0352c8eb27b233997a117214da40af8977'
+          $consumer = Get-Content -LiteralPath scripts\trusted-pipeline.json -Raw | ConvertFrom-Json
+          $starter = Get-Content -LiteralPath _trusted-starter\scripts\trusted-pipeline.json -Raw | ConvertFrom-Json
+          if ($consumer.workflow_revision -ne $starter.workflow_revision -or
+              $consumer.release_workflow_revision -ne $starter.release_workflow_revision) {
+            throw 'The trusted starter and example workflow pins do not match.'
+          }
+          $trusted = Join-Path $env:LOCALAPPDATA "VPXTableTools\workflow-$($consumer.workflow_revision)"
+          if (-not (Test-Path -LiteralPath $trusted -PathType Container)) {
+            throw 'The pinned trusted workflow was not installed.'
+          }
           Push-Location $trusted
           try {
             python -m unittest discover -s tests -p test_vpx_table_ci.py -v
