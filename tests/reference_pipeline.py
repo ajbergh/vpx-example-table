@@ -63,12 +63,16 @@ def load_trusted_helper(path):
     spec = importlib.util.spec_from_file_location("trusted_vpx_table_ci", path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(path.parent))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.pop(0)
     return module
 
 
 def review_project(
-    engine, vpxtool, base, candidate, target, profile, directory,
+    engine, base, candidate, target, profile, directory,
     base_checkout, base_revision, candidate_checkout, candidate_revision, scope=(),
 ):
     json_path, markdown_path = directory / "review.json", directory / "review.md"
@@ -76,7 +80,7 @@ def review_project(
         engine, "--table-review", "compare", "--base", base, "--candidate", candidate,
         "--base-checkout", base_checkout, "--base-revision", base_revision,
         "--candidate-checkout", candidate_checkout, "--candidate-revision", candidate_revision,
-        "--vpxtool", vpxtool, "--target", target, "--profile-id", profile["id"],
+        "--target", target, "--profile-id", profile["id"],
         "--player-build", profile["player_build"], "--platform", profile["platform"],
         "--json", json_path, "--markdown", markdown_path,
     ]
@@ -92,10 +96,10 @@ def review_project(
     return report
 
 
-def check_project(engine, vpxtool, project, target, directory, label, expected, checkout, revision):
+def check_project(engine, project, target, directory, label, expected, checkout, revision):
     report_path = directory / f"{label}.json"
     result = command([
-        engine, "--table-review", "check", "--project", project, "--vpxtool", vpxtool,
+        engine, "--table-review", "check", "--project", project,
         "--checkout", checkout, "--revision", revision,
         "--target", target, "--json", report_path, "--markdown", directory / f"{label}.md",
     ])
@@ -106,7 +110,7 @@ def check_project(engine, vpxtool, project, target, directory, label, expected, 
     return report
 
 
-def check_sidecar(engine, engine_root, vpxtool, table, directory):
+def check_sidecar(engine, engine_root, table, directory):
     application, preferences = directory / "app", directory / "preferences"
     (application / "scripts").mkdir(parents=True)
     preferences.mkdir()
@@ -119,7 +123,6 @@ def check_sidecar(engine, engine_root, vpxtool, table, directory):
     env = {key: value for key, value in os.environ.items() if not key.startswith("VPX")}
     env["VPX_TABLES_ROOT"] = str(table.parent)
     env["VPX_PROJECTS_ROOT"] = str(directory / "base")
-    env["VPXTOOL_PATH"] = str(vpxtool)
     env["VPX_TOOL_PROFILES"] = "project"
     env["VPX_SCRIPT_ROOTS"] = json.dumps({"app": str(application), "preferences": str(preferences)})
     request = {
@@ -191,7 +194,7 @@ def check_sidecar(engine, engine_root, vpxtool, table, directory):
 def main():
     paths = pipeline.trusted_paths()
     pipeline.verify_trusted_tools(paths)
-    workflow_root, engine_root, engine, vpxtool, helper_path = paths
+    workflow_root, engine_root, engine, helper_path = paths
     helper = load_trusted_helper(helper_path)
     pins = helper.load_pins(workflow_root / "scripts" / "vpx-table-ci-pins.json")
     require((ROOT / "src" / "table" / "version.txt").read_bytes() == b"1072",
@@ -224,7 +227,7 @@ def main():
             else:
                 raise AssertionError("Wrong base was accepted")
             report = review_project(
-                engine, vpxtool, base, candidate, target, profile, directory,
+                engine, base, candidate, target, profile, directory,
                 base_checkout, base_revision, candidate_checkout, candidate_revision,
             )
             require(report["base"]["revision"] == base_revision and
@@ -238,6 +241,8 @@ def main():
                 evidence = receipt["evidence"]
                 require(receipt["schema_version"] == 2 and receipt["producer"] == "vpx-mcp",
                         "Unexpected receipt producer")
+                require(evidence["toolchain"]["vpxtool"]["sha256"] == digest(engine),
+                        "Build receipt did not identify the embedded VPXTool backend")
                 require(evidence["project_path"] == PROJECT_PATH,
                         "Receipt did not preserve the nested project path")
                 require(evidence["verification"]["native_vpx_format"] == layout,
@@ -246,7 +251,7 @@ def main():
                 require(evidence["output"]["sha256"] == report[key]["output_sha256"] == digest(output),
                         "Output identity differs from receipt")
                 check_project(
-                    engine, vpxtool, project, target, directory, f"{key}-check", "verified",
+                    engine, project, target, directory, f"{key}-check", "verified",
                     checkout, revision,
                 )
             revisions = helper.Revisions("pull_request", base_revision, candidate_revision, None,
@@ -262,21 +267,21 @@ def main():
             original = data.read_bytes()
             data.write_bytes(original + b" ")
             check_project(
-                engine, vpxtool, candidate, target, directory, "stale", "stale_build",
+                engine, candidate, target, directory, "stale", "stale_build",
                 candidate_checkout, candidate_revision,
             )
             data.write_bytes(b"{invalid")
             check_project(
-                engine, vpxtool, candidate, target, directory, "invalid", "invalid_source",
+                engine, candidate, target, directory, "invalid", "invalid_source",
                 candidate_checkout, candidate_revision,
             )
             data.write_bytes(original)
             check_project(
-                engine, vpxtool, candidate, target, directory, "restored", "verified",
+                engine, candidate, target, directory, "restored", "verified",
                 candidate_checkout, candidate_revision,
             )
             if label == "1072":
-                check_sidecar(engine, engine_root, vpxtool, base / "build" / "Example Table.vpx", directory)
+                check_sidecar(engine, engine_root, base / "build" / "Example Table.vpx", directory)
             print(f"PASS: generated {label} builds, receipts, sanitized review and negative controls "
                   f"({report['policy_outcome']})")
         scope_dir = root / "declared-physics"
@@ -291,7 +296,7 @@ def main():
         )
         base, candidate = base_checkout / PROJECT_PATH, candidate_checkout / PROJECT_PATH
         report = review_project(
-            engine, vpxtool, base, candidate, "10.9",
+            engine, base, candidate, "10.9",
             {"id": "windows-7328", "player_build": 7328, "platform": "windows"},
             scope_dir, base_checkout, base_revision, candidate_checkout, candidate_revision,
             ("setting:friction",),

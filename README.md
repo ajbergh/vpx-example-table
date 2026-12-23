@@ -21,7 +21,7 @@ python -m unittest discover -s tests -v
 python tests\reference_pipeline.py
 ```
 
-Setup uses the reviewed starter and P2 pins to build the trusted P1 engine and install verified VPXTool. Build and check use that same engine; they do not execute table scripts. Move an existing `build` directory outside the checkout before rebuilding. A Python-v1 or MCP-v1 receipt is not accepted as a canonical v2 receipt: preserve the old build and rebuild. Run `reference_pipeline.py` in disposable temporary directories to build both layouts independently, verify receipts, sanitize reports and exercise negative controls.
+Setup uses the reviewed starter and P2 pins to build the trusted P1 engine and verify its embedded VPXTool. Build and check use that same engine; they do not execute table scripts. Move an existing `build` directory outside the checkout before rebuilding. A Python-v1 or MCP-v1 receipt is not accepted as a canonical v2 receipt: preserve the old build and rebuild. Run `reference_pipeline.py` in disposable temporary directories to build both layouts independently, verify receipts, sanitize reports and exercise negative controls.
 
 The primary project targets VPX 10.9, Windows player build 7328. The 1080 fixture targets VPX 10.8, Windows player build 2051; its profile is explicitly supplied by the rehearsal, not inferred from the layout. Structural and static compatibility checks are **not** editor, player or gameplay tests.
 
