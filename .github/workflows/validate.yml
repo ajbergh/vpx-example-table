@@ -113,7 +113,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: ajbergh/vpx-table-template
-          ref: 81dcd46b2cafcaaab2e5f5736a467454976243ef
+          ref: 5b372f52d4afb9bad33cb843cb137e210defb0fc
           path: _trusted-starter
           persist-credentials: false
       - name: Set up Python
