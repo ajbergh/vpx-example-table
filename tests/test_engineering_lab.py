@@ -76,9 +76,8 @@ def _load_trusted_modules():
     pins = json.loads(pins_file.read_bytes())
     engine_root = tools_root / f"engine-{pins['engine']['revision']}"
     engine_bin = engine_root / "target" / "release" / "vpx-mcp.exe"
-    vpxtool = tools_root / f"vpxtool-v{pins['vpxtool']['version']}" / "vpxtool.exe"
     smoke_path = engine_root / "tests" / "smoke.py"
-    if not (engine_bin.is_file() and vpxtool.is_file() and smoke_path.is_file()):
+    if not (engine_bin.is_file() and smoke_path.is_file()):
         return None
 
     scripts_dir = str(rel_wf / "scripts")
@@ -100,7 +99,7 @@ def _load_trusted_modules():
     sys.modules["vpx_mcp_smoke"] = smoke_mod
     spec_smoke.loader.exec_module(smoke_mod)
 
-    return ci_mod, rel_mod, smoke_mod, pins, engine_bin, vpxtool
+    return ci_mod, rel_mod, smoke_mod, pins, engine_bin
 
 
 class EngineeringLabTests(unittest.TestCase):
@@ -243,7 +242,7 @@ class EngineeringLabTests(unittest.TestCase):
         loaded = _load_trusted_modules()
         if loaded is None:
             self.skipTest("Run scripts/setup.ps1 first to install trusted P1/P6 workflow tools")
-        table_ci, table_release, smoke_mod, pins, engine_bin, vpxtool = loaded
+        table_ci, table_release, smoke_mod, pins, engine_bin = loaded
         engine_sha = table_ci.file_digest(engine_bin)
 
         with tempfile.TemporaryDirectory(prefix="vpx-elab-test-") as temp:
@@ -281,7 +280,7 @@ class EngineeringLabTests(unittest.TestCase):
             build_res = subprocess.run(
                 [
                     str(engine_bin), "--table-review", "build",
-                    "--project", str(proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--project", str(proj), "--target", "10.9",
                     "--checkout", str(repo), "--revision", commit_sha,
                     "--json", str(build_json), "--markdown", str(build_md),
                 ],
@@ -296,7 +295,7 @@ class EngineeringLabTests(unittest.TestCase):
             check_res = subprocess.run(
                 [
                     str(engine_bin), "--table-review", "check",
-                    "--project", str(proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--project", str(proj), "--target", "10.9",
                     "--checkout", str(repo), "--revision", commit_sha,
                     "--json", str(check_json), "--markdown", str(check_md),
                 ],
@@ -356,7 +355,7 @@ class EngineeringLabTests(unittest.TestCase):
             bad_res = subprocess.run(
                 [
                     str(engine_bin), "--table-review", "build",
-                    "--project", str(broken_proj), "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--project", str(broken_proj), "--target", "10.9",
                     "--json", str(bad_json), "--markdown", str(bad_md),
                 ],
                 capture_output=True, text=True, timeout=300,
@@ -378,7 +377,6 @@ class EngineeringLabTests(unittest.TestCase):
                 **os.environ,
                 "VPX_TABLES_ROOT": str(conflict_tables),
                 "VPX_OUTPUT_ROOT": str(conflict_out),
-                "VPXTOOL_PATH": str(vpxtool),
                 "VPX_TOOL_PROFILES": "full",
             }
             client = smoke_mod.Client(str(engine_bin), mcp_env)
@@ -436,7 +434,7 @@ class EngineeringLabTests(unittest.TestCase):
                 [
                     str(engine_bin), "--table-review", "compare",
                     "--base", str(base_cmp_proj), "--candidate", str(opt_proj),
-                    "--vpxtool", str(vpxtool), "--target", "10.9",
+                    "--target", "10.9",
                     "--profile-id", "windows-7328", "--player-build", "7328", "--platform", "windows",
                     "--scope", "asset:image:playfieldlabgrid",
                     "--json", str(cmp_json), "--markdown", str(cmp_md),
@@ -461,7 +459,7 @@ class EngineeringLabTests(unittest.TestCase):
             # 7. P6a dry-run release packaging and denial gates
             extracted_dir = tmp / "extracted-candidate"
             subprocess.run(
-                [str(vpxtool), "extract", "-o", str(extracted_dir), str(candidate_vpx)],
+                [str(engine_bin), "--internal-vpxtool", "extract", "-o", str(extracted_dir), str(candidate_vpx)],
                 check=True, capture_output=True, timeout=120,
             )
             extracted_tree_sha = table_release.hash_extracted_tree(extracted_dir)
@@ -511,7 +509,7 @@ class EngineeringLabTests(unittest.TestCase):
                     "engine_sha256": engine_sha,
                     "vpxtool_version": pins["vpxtool"]["version"],
                     "vpxtool_revision": pins["vpxtool"]["revision"],
-                    "vpxtool_sha256": pins["vpxtool"]["windows_x64_executable_sha256"],
+                    "vpxtool_sha256": engine_sha,
                     "rust_toolchain": pins["engine"]["rust_toolchain"],
                 },
                 "rules": {"catalog_sha256": pins["catalog_sha256"], "ruleset": prof["scripts"]["ruleset"]},
@@ -548,7 +546,7 @@ class EngineeringLabTests(unittest.TestCase):
                 {"schema_version": 1},
                 rel_manifest,
                 docs,
-                vpxtool,
+                engine_bin,
             )
             self.assertTrue(archive_path.is_file())
             self.assertTrue(checksum_path.is_file())
