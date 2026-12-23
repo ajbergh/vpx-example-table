@@ -69,7 +69,7 @@ class PipelineTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn(
-            "ref: a08fb6ed49d0c110c1e8056800c42d983850de35",
+            "ref: 81dcd46b2cafcaaab2e5f5736a467454976243ef",
             workflow,
         )
         self.assertIn(
