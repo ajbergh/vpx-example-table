@@ -6,6 +6,8 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from types import SimpleNamespace
+from unittest import mock
 
 from scripts import pipeline
 
@@ -51,6 +53,104 @@ class PipelineTests(unittest.TestCase):
             summary = pipeline.report_failure_summary(report_path)
             self.assertIn("build_state=stale_build", summary)
             self.assertIn("Source changed after assembly", summary)
+
+    def test_editor_projects_support_root_lab_and_1080_profiles(self):
+        for project, target, profile, build in (
+            (".", "10.9", "windows-7328", 7328),
+            ("fixtures/engineering-lab", "10.9", "windows-7328", 7328),
+            ("fixtures/generated-1080", "10.8", "windows-7328", 7328),
+        ):
+            with self.subTest(project=project):
+                args = SimpleNamespace(
+                    profile_id=profile,
+                    player_build=build,
+                    platform="windows",
+                    app_root=None,
+                    prefs_root=None,
+                )
+                self.assertEqual(
+                    pipeline.editor_profile_args(args),
+                    ["--profile-id", profile, "--player-build", str(build), "--platform", "windows"],
+                )
+                project_root = pipeline.resolve_project_root(project)
+                self.assertTrue(project_root.is_dir())
+
+    def test_editor_prepare_is_outside_project_and_has_no_separate_vpxtool(self):
+        project_root = pipeline.resolve_project_root("fixtures/engineering-lab")
+        outside = Path(pipeline.ROOT).parent / "lab-editor-working-copy"
+        self.assertEqual(
+            pipeline.outside_project_path(outside, project_root, "Working copy"),
+            outside.resolve(),
+        )
+        with self.assertRaisesRegex(ValueError, "outside the project root"):
+            pipeline.outside_project_path(project_root / "working-copy", project_root, "Working copy")
+
+        args = SimpleNamespace(
+            project="fixtures/engineering-lab",
+            target="10.9",
+            working_copy=outside,
+            json=outside.parent / "working-copy.json",
+            profile_id="windows-7328",
+            player_build=7328,
+            platform="windows",
+            app_root=None,
+            prefs_root=None,
+        )
+        captured = {}
+
+        def capture(binary, subcommand, values, env=None):
+            captured["subcommand"] = subcommand
+            captured["values"] = values
+            return 0
+
+        with mock.patch.object(pipeline, "trusted_paths", return_value=(None, None, Path("engine"), None)):
+            with mock.patch.object(pipeline, "verify_trusted_tools"):
+                with mock.patch.object(pipeline, "run_editor_import", side_effect=capture):
+                    self.assertEqual(pipeline.run_editor_action("prepare-editor", args), 0)
+        self.assertEqual(captured["subcommand"], "create-working-copy")
+        self.assertNotIn("--vpxtool", captured["values"])
+        self.assertNotIn("--internal-vpxtool", captured["values"])
+
+    def test_editor_apply_requires_explicit_write_opt_in(self):
+        args = SimpleNamespace(
+            project="fixtures/engineering-lab",
+            working_copy=Path(pipeline.ROOT).parent / "working-copy",
+            changeset=Path(pipeline.ROOT).parent / "changeset.json",
+            expected_import_id="a" * 64,
+            output_vpx=Path(pipeline.ROOT).parent / "candidate.vpx",
+            candidate_source=None,
+            state_dir=Path(pipeline.ROOT).parent / "state",
+            ttl_seconds=600,
+            json=Path(pipeline.ROOT).parent / "apply.json",
+            profile_id="windows-7328",
+            player_build=7328,
+            platform="windows",
+            app_root=None,
+            prefs_root=None,
+        )
+        with mock.patch.dict("os.environ", {}, clear=True):
+            with mock.patch.object(pipeline, "trusted_paths", return_value=(None, None, Path("engine"), None)):
+                with mock.patch.object(pipeline, "verify_trusted_tools"):
+                    with self.assertRaisesRegex(ValueError, "VPX_ENABLE_WRITES=1"):
+                        pipeline.run_editor_action("apply-editor", args)
+
+    def test_editor_native_exit_and_lighting_scope_are_preserved(self):
+        completed = SimpleNamespace(returncode=3, stdout="", stderr="stale base")
+        with mock.patch.object(pipeline.subprocess, "run", return_value=completed) as run:
+            self.assertEqual(
+                pipeline.run_editor_import(
+                    Path("engine"), "plan-import",
+                    ["--project", "fixtures/engineering-lab",
+                     "--scope", "subsystem:lighting",
+                     "--profile-id", "windows-7328", "--player-build", "7328",
+                     "--platform", "windows"],
+                ),
+                3,
+            )
+        command = run.call_args.args[0]
+        self.assertIn("--editor-import", command)
+        self.assertIn("subsystem:lighting", command)
+        self.assertNotIn("--vpxtool", command)
 
     def test_reusable_workflow_uses_the_local_immutable_pin(self):
         settings = json.loads(pipeline.LOCAL_PIN.read_bytes())

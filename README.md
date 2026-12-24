@@ -25,6 +25,57 @@ Setup uses the reviewed starter and P2 pins to build the trusted P1 engine and v
 
 The primary project targets VPX 10.9, Windows player build 7328. The 1080 fixture targets VPX 10.8, Windows player build 2051; its profile is explicitly supplied by the rehearsal, not inferred from the layout. Structural and static compatibility checks are **not** editor, player or gameplay tests.
 
+## Reviewed Windows editor save
+
+The local pipeline wraps the pinned engine's embedded `--editor-import` CLI.
+Setup does not install a separate VPXTool. Use an explicit project for root,
+Lab or 1080 work; the default is the repository root.
+
+```powershell
+python scripts/pipeline.py prepare-editor `
+  --project fixtures/engineering-lab `
+  --working-copy "$env:TEMP\vpx-editor-$([guid]::NewGuid())" `
+  --target 10.9 --profile-id windows-7328 --player-build 7328 --platform windows `
+  --json "$env:TEMP\engineering-lab-working-copy.json"
+```
+
+Open the reported `editor-copy.vpx` only in a human-operated VPX Editor, save a
+separate copy, close the editor, then preview and export:
+
+```powershell
+python scripts/pipeline.py plan-editor `
+  --project fixtures/engineering-lab --working-copy <working-copy-dir> `
+  --edited <saved-editor-copy.vpx> --scope subsystem:lighting `
+  --profile-id windows-7328 --player-build 7328 --platform windows `
+  --json <plan-report.json>
+python scripts/pipeline.py export-editor `
+  --project fixtures/engineering-lab --working-copy <working-copy-dir> `
+  --edited <saved-editor-copy.vpx> --scope subsystem:lighting `
+  --description "Reviewed Engineering Lab lighting import" `
+  --out <changeset.json> --json <selection-report.json>
+```
+
+Apply requires explicit opt-in and a fresh no-clobber destination:
+
+```powershell
+$env:VPX_ENABLE_WRITES='1'
+python scripts/pipeline.py apply-editor `
+  --project fixtures/engineering-lab --working-copy <working-copy-dir> `
+  --changeset <changeset.json> --expected-import-id <import-id> `
+  --output-vpx <fresh-candidate.vpx> --candidate-source <fresh-source-dir> `
+  --state-dir <transaction-dir> --json <apply-report.json>
+Remove-Item Env:\VPX_ENABLE_WRITES
+python scripts/pipeline.py verify-editor `
+  --project fixtures/engineering-lab --working-copy <working-copy-dir> `
+  --changeset <changeset.json> --candidate-vpx <fresh-candidate.vpx> `
+  --candidate-source <fresh-source-dir> --json <verify-report.json>
+python scripts/pipeline.py review --project fixtures/engineering-lab
+```
+
+This flow does not execute table scripts or claim a real VPX Editor save,
+gameplay result or candidate authorization. Keep private working copies and
+reports outside the repository.
+
 ## Reproduce the 1080 source
 
 The original 1072 was generated with VPXTool 0.40.6 `new` followed by `extract`. The separate 1080 source follows the upstream generated-fixture rehearsal: copy the ten extracted files at baseline commit `37b20ecf81736ba455fe67ad38b0dfea15c7707c` and replace only `version.txt` with the ASCII bytes `1080` (no newline). In a fresh checkout, preserve any existing 1080 source elsewhere before recreating it:
