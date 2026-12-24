@@ -41,9 +41,9 @@ def git(project, *args):
     return result.stdout.decode().strip()
 
 
-def copy_project(source, checkout, template, candidate, game_data=None):
+def copy_project(source, checkout, template, candidate, game_data=None, project_path=PROJECT_PATH):
     checkout.mkdir(parents=True)
-    destination = checkout / PROJECT_PATH
+    destination = checkout / project_path
     destination.mkdir(parents=True)
     shutil.copyfile(source / "vpx-project.toml", destination / "vpx-project.toml")
     shutil.copytree(source / "src" / "table", destination / "src" / "table")
@@ -57,6 +57,49 @@ def copy_project(source, checkout, template, candidate, game_data=None):
         "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
         "-c", f"core.hooksPath={template}", "commit", "--quiet", "-m", "Generated fixture")
     return git(checkout, "rev-parse", "HEAD")
+
+
+def copy_workspace(source, checkout, template, change):
+    checkout.mkdir(parents=True)
+    for relative in (".", "fixtures/engineering-lab", "fixtures/generated-1080"):
+        project_source = source if relative == "." else source / relative
+        destination = checkout if relative == "." else checkout / relative
+        destination.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(project_source / "vpx-project.toml", destination / "vpx-project.toml")
+        shutil.copytree(project_source / "src" / "table", destination / "src" / "table")
+
+    workflow = checkout / ".github" / "workflows" / "validate.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text("name: Generated shared workflow\n", encoding="utf-8")
+    if change == "lab-only":
+        game_data = checkout / "fixtures" / "engineering-lab" / "src" / "table" / "gamedata.json"
+        original = game_data.read_bytes()
+        before, after = b'"friction": 0.075', b'"friction": 0.120'
+        require(original.count(before) == 1, "Generated Lab friction is ambiguous")
+        game_data.write_bytes(original.replace(before, after, 1))
+    elif change == "shared":
+        workflow.write_text("name: Generated shared workflow changed\n", encoding="utf-8")
+    elif change != "baseline":
+        raise ValueError(f"Unsupported generated workspace change: {change}")
+
+    git(checkout, "init", "--quiet", f"--template={template}")
+    git(checkout, "add", ".")
+    git(checkout, "-c", "user.name=Generated fixture", "-c",
+        "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+        "-c", f"core.hooksPath={template}", "commit", "--quiet", "-m", "Generated workspace fixture")
+    return git(checkout, "rev-parse", "HEAD")
+
+
+def project_inventory(helper, checkout, prefix):
+    paths = helper._tree_paths(checkout)
+    project_prefix = "" if prefix == "." else prefix + "/"
+    manifest = f"{project_prefix}vpx-project.toml"
+    source = f"{project_prefix}src/table/"
+    return {
+        path: digest
+        for path, digest in paths.items()
+        if path == manifest or path.startswith(source)
+    }
 
 
 def load_trusted_helper(path):
@@ -286,15 +329,21 @@ def main():
                   f"({report['policy_outcome']})")
         scope_dir = root / "declared-physics"
         scope_dir.mkdir()
-        baseline = (modern / "gamedata.json").read_bytes()
+        lab_source = ROOT / "fixtures" / "engineering-lab"
+        baseline = (lab_source / "src" / "table" / "gamedata.json").read_bytes()
         before, after = b'"friction": 0.075', b'"friction": 0.120'
         require(baseline.count(before) == 1, "The generated friction control is ambiguous")
         base_checkout, candidate_checkout = scope_dir / "base", scope_dir / "candidate"
-        base_revision = copy_project(ROOT, base_checkout, template, False, baseline)
-        candidate_revision = copy_project(
-            ROOT, candidate_checkout, template, True, baseline.replace(before, after, 1)
+        base_revision = copy_project(
+            lab_source, base_checkout, template, False, baseline,
+            project_path="fixtures/engineering-lab",
         )
-        base, candidate = base_checkout / PROJECT_PATH, candidate_checkout / PROJECT_PATH
+        candidate_revision = copy_project(
+            lab_source, candidate_checkout, template, True, baseline.replace(before, after, 1),
+            project_path="fixtures/engineering-lab",
+        )
+        base = base_checkout / "fixtures" / "engineering-lab"
+        candidate = candidate_checkout / "fixtures" / "engineering-lab"
         report = review_project(
             engine, base, candidate, "10.9",
             {"id": "windows-7328", "player_build": 7328, "platform": "windows"},
@@ -306,6 +355,33 @@ def main():
                 abs(friction[0]["percent_change"] - 60) < 0.00002,
                 "Declared friction scope or percentage was not preserved")
         require("setting:friction" not in report["scope_drift"], "Declared friction was scope drift")
+        for scenario, expected in (
+            ("lab-only", ["fixtures/engineering-lab"]),
+            ("shared", [".", "fixtures/engineering-lab", "fixtures/generated-1080"]),
+        ):
+            base_checkout = root / f"workspace-{scenario}-base"
+            candidate_checkout = root / f"workspace-{scenario}-candidate"
+            base_revision = copy_workspace(ROOT, base_checkout, template, "baseline")
+            candidate_revision = copy_workspace(ROOT, candidate_checkout, template, scenario)
+            affected = helper.select_affected_projects(
+                base_checkout, candidate_checkout, base_revision, candidate_revision
+            )
+            require(affected == expected, f"{scenario} change selected {affected}, expected {expected}")
+            for control in (".", "fixtures/generated-1080"):
+                require(
+                    project_inventory(helper, base_checkout, control)
+                    == project_inventory(helper, candidate_checkout, control),
+                    f"{scenario} change modified the {control} control table",
+                )
+            if scenario == "lab-only":
+                require(
+                    project_inventory(helper, base_checkout, "fixtures/engineering-lab")
+                    != project_inventory(helper, candidate_checkout, "fixtures/engineering-lab"),
+                    "Lab-only change did not modify the Lab project",
+                )
+        print("PASS: Lab-only review reports the declared +60% friction change")
+        print("PASS: Lab-only workspace change selected only Engineering Lab; root and 1080 controls stayed unchanged")
+        print("PASS: shared workflow change selected all three projects; root and 1080 controls stayed unchanged")
     print("PASS: sidecar deployment drift and new, existing, resolved and unassessed findings")
     print("PASS: declared friction scope reports +60% without modifying tracked source")
 
