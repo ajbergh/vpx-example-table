@@ -80,6 +80,7 @@ jobs:
       player-build: 7328
       platform: windows
       release-manifest: release/table-release.json
+      deployment-package-path: deployment-package
       default-branch: main
       approved-revision: ${{ inputs['approved-revision'] || '' }}
       publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true }}
