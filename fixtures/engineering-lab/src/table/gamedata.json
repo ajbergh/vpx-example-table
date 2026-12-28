@@ -85,7 +85,7 @@
   "image_backdrop_night_day": false,
   "image_color_grade": "",
   "ball_image": "",
-  "ball_spherical_mapping": null,
+  "ball_spherical_mapping": false,
   "ball_image_front": "",
   "env_image": null,
   "notes": null,
