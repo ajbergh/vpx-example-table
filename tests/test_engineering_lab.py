@@ -115,6 +115,10 @@ class EngineeringLabTests(unittest.TestCase):
         )
 
         self.assertEqual((LAB_SOURCE / "version.txt").read_bytes(), b"1072")
+        self.assertIs(
+            json.loads((LAB_SOURCE / "gamedata.json").read_bytes())["ball_spherical_mapping"],
+            False,
+        )
         gameitems = json.loads((LAB_SOURCE / "gameitems.json").read_bytes())
         names = {entry["file_name"] for entry in gameitems}
         required_items = {
