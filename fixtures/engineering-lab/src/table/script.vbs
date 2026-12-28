@@ -5,11 +5,11 @@ Const BallsPerGame = 3
 Const ScoreBumper = 1000
 Const ScoreSlingshot = 250
 Const ScoreTarget = 500
-Const ScoreBankBonus = 5000
+Const ScoreBankBonus = 6000
 Const ScoreSpinner = 150
-Const ScoreRamp = 2500
+Const ScoreRamp = 3000
 Const ScoreScoopBase = 1500
-Const ScoreScoopLit = 5000
+Const ScoreScoopLit = 7500
 
 Dim GameScore
 Dim BallInPlay
