@@ -84,7 +84,7 @@ jobs:
     name: table-review
     needs: declared-scope
     if: github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000'
-    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@ed521f7bd8162b51f358064acda4ba3549545d82
+    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@ddba48a059b09336c5a588f29fffa92f0684d6bc
     with:
       project-path: fixtures/engineering-lab
       target: "10.9"
@@ -113,7 +113,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: ajbergh/vpx-table-template
-          ref: 8986221b5378387c4f82d75d189f970dccd0caf1
+          ref: 40e56e322783906acabaae2181a4b2f5a3105213
           path: _trusted-starter
           persist-credentials: false
       - name: Set up Python
