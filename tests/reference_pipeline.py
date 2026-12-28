@@ -74,7 +74,7 @@ def copy_workspace(source, checkout, template, change):
     if change == "lab-only":
         game_data = checkout / "fixtures" / "engineering-lab" / "src" / "table" / "gamedata.json"
         original = game_data.read_bytes()
-        before, after = b'"friction": 0.075', b'"friction": 0.120'
+        before, after = b'"friction": 0.12', b'"friction": 0.192'
         require(original.count(before) == 1, "Generated Lab friction is ambiguous")
         game_data.write_bytes(original.replace(before, after, 1))
     elif change == "shared":
@@ -331,7 +331,7 @@ def main():
         scope_dir.mkdir()
         lab_source = ROOT / "fixtures" / "engineering-lab"
         baseline = (lab_source / "src" / "table" / "gamedata.json").read_bytes()
-        before, after = b'"friction": 0.075', b'"friction": 0.120'
+        before, after = b'"friction": 0.12', b'"friction": 0.192'
         require(baseline.count(before) == 1, "The generated friction control is ambiguous")
         base_checkout, candidate_checkout = scope_dir / "base", scope_dir / "candidate"
         base_revision = copy_project(

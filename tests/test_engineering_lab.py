@@ -393,11 +393,11 @@ class EngineeringLabTests(unittest.TestCase):
                 }})
                 p_left = client.call("vpx_plan_table_property_edit", {"path": base_vpx.name, "edit": {
                     "expected_source_sha256": base_sha, "property": "friction",
-                    "expected_value": 0.075, "new_value": 0.120,
+                    "expected_value": 0.12, "new_value": 0.135,
                 }})
                 p_right = client.call("vpx_plan_table_property_edit", {"path": base_vpx.name, "edit": {
                     "expected_source_sha256": base_sha, "property": "friction",
-                    "expected_value": 0.075, "new_value": 0.150,
+                    "expected_value": 0.12, "new_value": 0.150,
                 }})
                 cs_left = client.call("vpx_changeset_create", {
                     "path": base_vpx.name, "description": "demo/lab-physics",
