@@ -14,6 +14,21 @@ on:
         description: Required head commit for manual review; must match this run.
         required: false
         type: string
+      review-context:
+        description: "Evidence context: source, build, deployment, or release."
+        required: false
+        default: source
+        type: choice
+        options:
+          - source
+          - build
+          - deployment
+          - release
+      deployment-package-path:
+        description: "Relative path in the configured project to a deployment package directory."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -84,7 +99,7 @@ jobs:
     name: table-review
     needs: declared-scope
     if: github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000'
-    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@76dcc716c06951ccfb3a8f4257b516408d451134
+    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-ci.yml@073859e67bf619c2ba9a3d359eea96dd53aca4b8
     with:
       project-path: fixtures/engineering-lab
       target: "10.9"
@@ -93,6 +108,8 @@ jobs:
       platform: windows
       review-policy: advisory
       expected-scope: ${{ needs.declared-scope.outputs.scope }}
+      review-context: ${{ inputs.review-context || 'source' }}
+      deployment-package-path: ${{ inputs.deployment-package-path || '' }}
       report-json: reports/table-review.json
       report-markdown: reports/table-review.md
       base-sha: ${{ inputs.base-sha || '' }}
@@ -113,7 +130,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: ajbergh/vpx-table-template
-          ref: e04afea53f795879e1d3e077ab2eae670740939f
+          ref: 2c6c127cb4116014f7a030051755efc87b023ced
           path: _trusted-starter
           persist-credentials: false
       - name: Set up Python

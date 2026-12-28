@@ -71,7 +71,7 @@ jobs:
     needs: resolve-version
     permissions:
       contents: write
-    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-release.yml@76dcc716c06951ccfb3a8f4257b516408d451134
+    uses: ajbergh/vpx-mcp/.github/workflows/vpx-table-release.yml@073859e67bf619c2ba9a3d359eea96dd53aca4b8
     with:
       project-path: fixtures/engineering-lab
       release-version: ${{ needs.resolve-version.outputs.release_version }}
