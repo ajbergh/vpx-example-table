@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "project_path": "fixtures/engineering-lab",
+  "base_sha": "a5ddfcf335fc4d046f6829ddd20ba1c1acf09287",
+  "profile": {
+    "id": "windows-7328",
+    "player_build": 7328,
+    "platform": "windows"
+  },
+  "roots": {
+    "base": {
+      "application": {
+        "path": "base/application",
+        "inventory_sha256": "c0c5977a45fb79733d376c3912d0e6f1c8ba17e24808799552a0eeb59daffb5b"
+      },
+      "preferences": {
+        "path": "base/preferences",
+        "inventory_sha256": "558db79a3c483cab3171e562f0dd24cac8579be1aa66beac8b246a0af44809aa"
+      }
+    },
+    "head": {
+      "application": {
+        "path": "head/application",
+        "inventory_sha256": "c0c5977a45fb79733d376c3912d0e6f1c8ba17e24808799552a0eeb59daffb5b"
+      },
+      "preferences": {
+        "path": "head/preferences",
+        "inventory_sha256": "3c43eb05be6152aa22f3595efcecf2283ad27d013e3c777e3070f1fe1733ea28"
+      }
+    }
+  }
+}
