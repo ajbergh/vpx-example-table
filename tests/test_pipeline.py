@@ -162,6 +162,11 @@ class PipelineTests(unittest.TestCase):
             workflow,
         )
         self.assertIn(f'target: "{settings["target"]}"', workflow)
+        self.assertIn("review-context: ${{ inputs.review-context || 'source' }}", workflow)
+        self.assertIn(
+            "deployment-package-path: ${{ inputs.deployment-package-path || '' }}",
+            workflow,
+        )
 
     def test_generated_reference_installs_the_consumer_pinned_bundle(self):
         settings = json.loads(pipeline.LOCAL_PIN.read_bytes())
@@ -169,7 +174,7 @@ class PipelineTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn(
-            "ref: e04afea53f795879e1d3e077ab2eae670740939f",
+            "ref: 2c6c127cb4116014f7a030051755efc87b023ced",
             workflow,
         )
         self.assertIn(
